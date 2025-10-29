@@ -1,0 +1,52 @@
+# Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# 
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+# 
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+# 
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+.DEFAULT_GOAL := all
+
+LIBNAME = libpng
+
+include configure.mk
+
+CONFIGURE := \
+	$(CONFIGURE_AUTOCONF) \
+	--disable-unversioned-links \
+	--disable-unversioned-libpng-pc \
+	--disable-unversioned-libpng-config \
+	--disable-dependency-tracking
+
+all:
+	@mkdir -p $(LIBNAME)
+	cd $(LIBNAME); \
+		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
+		make -j8; \
+		make install
+	cp -f $(LIBNAME)/bin/libpng16-config $(PREFIX)/bin/libpng16-config
+	sed -i -e 's/libs="-lpng16"/libs="-lz -lpng16"/g' $(PREFIX)/bin/libpng16-config
+	sed -i -e 's/libdir=".*$$/libdir="lib"/g' $(PREFIX)/bin/libpng16-config
+	sed -i -e 's/includedir=".*$$/includedir="include"/g' $(PREFIX)/bin/libpng16-config
+	sed -i -e 's/I_opts=".*$$/I_opts=""/g' $(PREFIX)/bin/libpng16-config
+	sed -i -e 's/L_opts=".*$$/L_opts=""/g' $(PREFIX)/bin/libpng16-config
+	rm -rf $(LIBNAME)
+	cp -f $(PREFIX)/include/libpng16/* $(PREFIX)/include
+	cp -f $(PREFIX)/lib/pkgconfig/libpng16.pc $(PREFIX)/lib/pkgconfig/libpng.pc
+	rm -rf $(PREFIX)/include/libpng16
+	rm -rf $(PREFIX)/bin/png*
+
+.PHONY: all

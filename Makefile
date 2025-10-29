@@ -18,423 +18,209 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
-LOCAL_MAKEFILE := $(lastword $(MAKEFILE_LIST))
+.DEFAULT_GOAL := all
 
-# Сборка разделена на 3 этапа
-# На первом этапе используется musl-cross-make для создания GCC-тулчейна,
-# на базе которого создаётся гибридный GCC/Clang тулчейн
-#
-# На втором этапе на базе гибридного тулчейна собирается промежуточный
-# clang-тулчейн.
-#
-# На третьем этапе собирается финальный clang-тулчейн
+THIS_FILE := $(lastword $(MAKEFILE_LIST))
+LIBS_MAKE_FILE := $(realpath $(lastword $(MAKEFILE_LIST)))
+LIBS_MAKE_ROOT := $(dir $(LIBS_MAKE_FILE))
 
-MUSL_GCC_SYSROOT ?= toolchain-gcc
-MUSL_CLANG_STAGE1_SYSROOT ?= toolchain-clang-stage1
-MUSL_ARCH ?= x86_64
-MUSL_ARCH_GCC ?= $(MUSL_ARCH)-linux-musl
-MUSL_ARCH_CLANG ?= $(MUSL_ARCH)-unknown-linux-musl
+SRC_ROOT := $(LIBS_MAKE_ROOT)src
+TMP_DIR := $(LIBS_MAKE_ROOT)tmp
+XWIN_ROOT := $(LIBS_MAKE_ROOT)xwin
 
-MUSL_CROSS_MAKE ?= musl-cross-make
-MUSL_SRC := $(MUSL_CROSS_MAKE)/musl-1.2.5.orig
+WGET = wget
+MKDIR = mkdir -p
+TAR_XF = tar -xf
 
-MUSL_GCC_CC := $(MUSL_GCC_SYSROOT)/bin/$(MUSL_ARCH_GCC)-gcc
-MUSL_GCC_CXX := $(MUSL_GCC_SYSROOT)/bin/$(MUSL_ARCH_GCC)-g++
-MUSL_GCC_LIBCXX := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/libc++.a
-MUSL_GCC_LIBCRT := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/linux/liborc_rt-$(MUSL_ARCH).a
-MUSL_GCC_CLANG := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/bin/clang-check
+LIBS = \
+	jpeg \
+	libjpeg-turbo \
+	libpng \
+	giflib \
+	libwebp \
+	brotli \
+	curl \
+	freetype \
+	sqlite \
+	libuidna \
+	mbedtls \
+	nghttp3 \
+	libzip \
+	zlib \
+	openssl \
+	openssl-gost-engine \
+	wasm-micro-runtime \
+	vulkan-headers \
+	spirv-headers \
+	glslang \
+	spirv-tools
 
-MUSL_GCC_CRTLIB := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/clang/20/lib/x86_64-unknown-linux-musl
+UNAME := $(shell uname -a)
 
-MUSL_GCC_LDD := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/bin/ldd
-MUSL_GCC_ZLIB := $(MUSL_GCC_SYSROOT)/lib/libz.a
-MUSL_GCC_ZLIB_ARCH := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/libz.a
+# DO NOT use MSYS cmake - it's buggy for compiling with clang on windows
+MSYS_PREPARE := pacman --noconfirm --needed -S curl wget tar sed unzip git binutils gcc pkg-config
 
-MUSL_GCC_CMAKE_GCC_TOOLCHAIN := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)-gcc.cmake
-MUSL_GCC_CMAKE_CLANG_TOOLCHAIN := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)-clang.cmake
-MUSL_GCC_LD_PATH := $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/etc/ld-musl-$(MUSL_ARCH).path
+PREPARE := $(if $(filter MSYS_NT%,$(UNAME)),$(MSYS_PREPARE))
 
-MUSL_GCC_RPATH := $(MUSL_GCC_SYSROOT)/lib;$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib
+get_tar_top_dir = `tar -tf $(1)  | head -1 | cut -f1 -d"/"`
 
-MUSL_CLANG_SYSROOT ?= toolchain-clang0
-MUSL_CLANG_CC := $(MUSL_CLANG_SYSROOT)/bin/clang
-MUSL_CLANG_CXX := $(MUSL_CLANG_SYSROOT)/bin/clang++
-MUSL_CLANG_LIBC := $(MUSL_CLANG_SYSROOT)/lib/libc.so
-MUSL_CLANG_LIBCXX := $(MUSL_CLANG_SYSROOT)/lib/libc++.a
-MUSL_CLANG_CLANG := $(MUSL_CLANG_SYSROOT)/bin/clang-check
-MUSL_CLANG_ZLIB := $(MUSL_CLANG_SYSROOT)/lib/libz.a
-MUSL_CLANG_CMAKE_CLANG_TOOLCHAIN := $(MUSL_CLANG_SYSROOT)/$(MUSL_ARCH_CLANG)-clang.cmake
+unpack_tar = $(MKDIR) $(SRC_ROOT) $(TMP_DIR); \
+	cd $(TMP_DIR); \
+	$(WGET)  -O $(notdir $(1)) $(1); \
+	$(TAR_XF) $(notdir $(1)); \
+	rm -rf $(SRC_ROOT)/$(firstword $(2)); \
+	mv -f $(call get_tar_top_dir,$(notdir $(1))) $(SRC_ROOT)/$(firstword $(2)); \
+	touch $(SRC_ROOT)/$(firstword $(2)); \
+	rm $(notdir $(1))
 
-MUSL_FINAL_SYSROOT ?= toolchain-final
-MUSL_FINAL_LIBC := $(MUSL_FINAL_SYSROOT)/lib/libc.so
-MUSL_FINAL_CLANG := $(MUSL_FINAL_SYSROOT)/bin/clang-check
+prepare:
+	$(PREPARE)
 
-LLVM_VER := llvm-project-20.1.8.src
-LLVM_TARBALL := $(addsuffix .tar.xz,$(LLVM_VER))
-LLVM_URL := https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/llvm-project-20.1.8.src.tar.xz
+all: $(addprefix $(SRC_ROOT)/,$(LIBS)) replacements/curl/cacert.pem
 
-$(LLVM_TARBALL):
-	wget -O $(LLVM_TARBALL) $(LLVM_URL)
+all: prepare
+	rm -rf $(TMP_DIR)
 
-$(LLVM_VER): $(LLVM_TARBALL)
-	tar -xf $(LLVM_TARBALL)
-	touch $(LLVM_VER)
+clean:
+	rm -rf $(SRC_ROOT) $(XWIN_ROOT) $(TMP_DIR) replacements/curl/cacert.pem
 
-ZLIB_VER := zlib-1.3.1
-ZLIB_TARBALL := $(addsuffix .tar.gz,$(ZLIB_VER))
-ZLIB_URL := https://www.zlib.net/$(ZLIB_TARBALL)
+# https://www.zlib.net/
+$(SRC_ROOT)/zlib: | prepare
+	$(call unpack_tar, https://www.zlib.net/zlib-1.3.1.tar.gz, zlib) # revised: 27 oct 2025
 
-$(ZLIB_TARBALL):
-	wget -O $(ZLIB_TARBALL) $(ZLIB_URL)
+# http://www.ijg.org/
+$(SRC_ROOT)/jpeg: | prepare
+	$(call unpack_tar, http://ijg.org/files/jpegsrc.v9f.tar.gz, jpeg) # revised: 27 oct 2025
 
-$(ZLIB_VER): $(ZLIB_TARBALL)
-	tar -xf $(ZLIB_TARBALL)
-	touch $(ZLIB_VER)
+# https://github.com/libjpeg-turbo/libjpeg-turbo/releases
+$(SRC_ROOT)/libjpeg-turbo: | prepare
+	$(call unpack_tar, https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.2/libjpeg-turbo-3.1.2.tar.gz, libjpeg-turbo) # revised: 27 oct 2025
 
-$(MUSL_GCC_CC): $(MUSL_GCC_SYSROOT)/sysroot
-	$(MAKE) -C $(MUSL_CROSS_MAKE) TARGET=$(MUSL_ARCH_GCC) OUTPUT=$(realpath $(MUSL_GCC_SYSROOT)) install
-	cd $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/bin; ln -s ../lib/libc.so ldd
-	cd $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib; rm ld-musl-$(MUSL_ARCH).so.1; ln -s libc.so ld-musl-$(MUSL_ARCH).so.1
+# http://www.libpng.org/pub/png/libpng.html
+$(SRC_ROOT)/libpng: | prepare
+	$(call unpack_tar, http://prdownloads.sourceforge.net/libpng/libpng-1.6.50.tar.xz, libpng) # revised: 27 oct 2025
 
-$(MUSL_GCC_LD_PATH): $(MUSL_GCC_SYSROOT)/sysroot
-	@mkdir -p $(dir $(MUSL_GCC_LD_PATH))
-	@echo "$(realpath $(MUSL_GCC_SYSROOT))/lib" > $@
-	@echo "$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/lib" >> $@
+# https://sourceforge.net/projects/giflib/files/latest/download
+$(SRC_ROOT)/giflib: | prepare
+	$(call unpack_tar, https://altushost-swe.dl.sourceforge.net/project/giflib/giflib-5.2.2.tar.gz, giflib) # revised: 27 oct 2025
 
-$(MUSL_GCC_CMAKE_GCC_TOOLCHAIN): $(MUSL_GCC_SYSROOT)/sysroot
-	@echo "set(CMAKE_SYSTEM_NAME Linux)" > $@
-	@echo "set(CMAKE_SYSROOT $(realpath $(MUSL_GCC_SYSROOT)))" >> $@
-	@echo "set(CMAKE_C_COMPILER_TARGET $(MUSL_ARCH_GCC))" >> $@
-	@echo "set(CMAKE_CXX_COMPILER_TARGET $(MUSL_ARCH_GCC))" >> $@
-	@echo "set(CMAKE_C_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_CXX_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_C_COMPILER $(realpath $(MUSL_GCC_SYSROOT))/bin/$(MUSL_ARCH_GCC)-gcc)" >> $@
-	@echo "set(CMAKE_CXX_COMPILER $(realpath $(MUSL_GCC_SYSROOT))/bin/$(MUSL_ARCH_GCC)-g++)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)" >> $@
+# https://storage.googleapis.com/downloads.webmproject.org/releases/webp/index.html
+$(SRC_ROOT)/libwebp: | prepare
+	$(call unpack_tar, https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz, libwebp) # revised: 27 oct 2025
 
-$(MUSL_GCC_CMAKE_CLANG_TOOLCHAIN): $(MUSL_GCC_SYSROOT)/sysroot
-	@echo "set(CMAKE_SYSTEM_NAME Linux)" > $@
-	@echo "set(CMAKE_SYSROOT $(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC))" >> $@
-	@echo "set(CMAKE_C_COMPILER_TARGET $(MUSL_ARCH_GCC))" >> $@
-	@echo "set(CMAKE_CXX_COMPILER_TARGET $(MUSL_ARCH_GCC))" >> $@
-	@echo "set(CMAKE_C_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_CXX_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_C_COMPILER $(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/bin/clang)" >> $@
-	@echo "set(CMAKE_CXX_COMPILER $(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/bin/clang++)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)" >> $@
+# https://github.com/google/brotli/releases
+$(SRC_ROOT)/brotli: | prepare
+	$(call unpack_tar, https://github.com/google/brotli/archive/refs/tags/v1.1.0.tar.gz, brotli) # revised: 27 oct 2025
 
-$(MUSL_GCC_SYSROOT)/sysroot:
-	mkdir -p $(MUSL_GCC_SYSROOT) \
-		$(MUSL_GCC_SYSROOT)/lib \
-		$(MUSL_GCC_SYSROOT)/libexec \
-		$(MUSL_GCC_SYSROOT)/include \
-		$(MUSL_GCC_SYSROOT)/share \
-		$(MUSL_GCC_SYSROOT)/share/cmake-toolchains \
-		$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC) \
-		$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib \
-		$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/include
-	cd $(MUSL_GCC_SYSROOT); ln -s $(MUSL_ARCH_GCC) $(MUSL_ARCH_CLANG)
-	cd $(MUSL_GCC_SYSROOT)/lib; ln -s ../$(MUSL_ARCH_GCC)/lib $(MUSL_ARCH_GCC)
-	cd $(MUSL_GCC_SYSROOT)/lib; ln -s ../$(MUSL_ARCH_GCC)/lib $(MUSL_ARCH_CLANG)
-	cd $(MUSL_GCC_SYSROOT)/include; ln -s ../$(MUSL_ARCH_GCC)/include $(MUSL_ARCH_GCC)
-	cd $(MUSL_GCC_SYSROOT)/include; ln -s ../$(MUSL_ARCH_GCC)/include $(MUSL_ARCH_CLANG)
-	touch $(MUSL_GCC_SYSROOT)/sysroot
+# https://github.com/Mbed-TLS/mbedtls/releases
+$(SRC_ROOT)/mbedtls: | prepare
+	$(call unpack_tar, https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.5/mbedtls-3.6.5.tar.bz2, mbedtls) # revised: 27 oct 2025
 
-$(MUSL_GCC_ZLIB): $(ZLIB_VER) $(MUSL_GCC_CC)
-	@echo "Build MUSL_GCC_ZLIB: $(MUSL_GCC_ZLIB)"
-	mkdir -p zlib-build
-	cd zlib-build; CC=$(realpath $(MUSL_GCC_CC)) CFLAGS="-fPIC" ../$(ZLIB_VER)/configure --prefix=$(realpath $(MUSL_GCC_SYSROOT)) --static --const
-	cd zlib-build; make; make install
-	rm -rf zlib-build
+# https://github.com/ngtcp2/nghttp3/releases
+$(SRC_ROOT)/nghttp3: | prepare
+	$(call unpack_tar, https://github.com/ngtcp2/nghttp3/releases/download/v1.12.0/nghttp3-1.12.0.tar.xz, nghttp3) # revised: 27 oct 2025
 
-$(MUSL_GCC_ZLIB_ARCH): $(MUSL_GCC_ZLIB)
-	cp $(MUSL_GCC_SYSROOT)/include/zlib.h $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/include/zlib.h
-	cp $(MUSL_GCC_SYSROOT)/include/zconf.h $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/include/zconf.h
-	cp $(MUSL_GCC_ZLIB) $(MUSL_GCC_ZLIB_ARCH)
+# https://curl.se/download.html
+$(SRC_ROOT)/curl: | prepare
+	$(call unpack_tar, https://curl.se/download/curl-8.16.0.tar.xz, curl) # revised: 27 oct 2025
 
-$(MUSL_GCC_LIBCXX): $(MUSL_GCC_CC) $(MUSL_GCC_ZLIB) $(LLVM_VER)
-	@echo "Build MUSL_GCC_LIBCXX"
-	rm -rf build_libcxx_gcc_runtime
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_GCC_CMAKE_GCC_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/runtimes -B build_libcxx_gcc_runtime \
-		-DCXX_SUPPORTS_NOSTDLIBXX_FLAG=Off \
-		-DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind;" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DLIBCXX_HAS_MUSL_LIBC=On \
-		-DLIBCXXABI_USE_LLVM_UNWINDER=On \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)
-	cmake --build build_libcxx_gcc_runtime
-	cmake --install build_libcxx_gcc_runtime
+# https://download.savannah.gnu.org/releases/freetype/?C=M&O=D
+$(SRC_ROOT)/freetype: | prepare
+	$(call unpack_tar, https://download.savannah.gnu.org/releases/freetype/freetype-2.14.1.tar.xz, freetype) # revised: 27 oct 2025
 
-$(MUSL_GCC_LIBCRT): $(MUSL_GCC_LIBCXX) $(LLVM_VER)
-	@echo "Build MUSL_GCC_LIBCXX"
-	rm -rf build_libcxx_gcc_crt
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_GCC_CMAKE_GCC_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/runtimes -B build_libcxx_gcc_crt \
-		-DLLVM_ENABLE_RUNTIMES="compiler-rt;" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCOMPILER_RT_BUILD_BUILTINS=On \
-		-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
-		-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-		-DCOMPILER_RT_BUILD_XRAY=OFF \
-		-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-		-DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
-		-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-		-DCOMPILER_RT_SCUDO_STANDALONE_SYSROOT_PATH=$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC) \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)
-	cmake --build build_libcxx_gcc_crt
-	cmake --install build_libcxx_gcc_crt
+# https://www.sqlite.org/download.html
+$(SRC_ROOT)/sqlite: | prepare
+	@$(MKDIR) $(SRC_ROOT) $(TMP_DIR)
+	cd $(TMP_DIR); $(WGET) https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip # revised: 27 oct 2025
+	cd $(TMP_DIR); unzip sqlite-amalgamation-3500400.zip -d .
+	rm $(TMP_DIR)/sqlite-amalgamation-3500400.zip
+	mv -f $(TMP_DIR)/sqlite-amalgamation-3500400 $(SRC_ROOT)/sqlite
 
-$(MUSL_GCC_CRTLIB): $(MUSL_GCC_LIBCRT)
-	mkdir -p $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/clang/20/lib/x86_64-unknown-linux-musl
-	cd $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib/clang/20/lib/x86_64-unknown-linux-musl; ln -f -s ../../../../linux/libclang_rt.builtins-$(MUSL_ARCH).a libclang_rt.builtins.a
-	cp -f $(MUSL_GCC_SYSROOT)/lib/gcc/$(MUSL_ARCH_GCC)/14.3.0/*.o $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/lib
+# https://github.com/SBKarr/libuidna
+$(SRC_ROOT)/libuidna: | prepare
+	@$(MKDIR) $(SRC_ROOT)
+	rm -rf $(SRC_ROOT)/libuidna
+	cd $(SRC_ROOT); git clone https://github.com/SBKarr/libuidna.git $(SRC_ROOT)/libuidna # use upstream: 27 oct 2025
 
-$(MUSL_GCC_CLANG): $(MUSL_GCC_LIBCRT) $(LLVM_VER) $(MUSL_GCC_CRTLIB)
-	@echo "Build MUSL_GCC_CLANG: $(MUSL_GCC_CLANG)"
-	rm -rf build_llvm_stage0
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_GCC_CMAKE_GCC_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/llvm -B build_llvm_stage0 \
-		-DDEFAULT_SYSROOT=$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC) \
-		-DLLVM_ENABLE_PROJECTS="lld;clang" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DLLVM_INSTALL_TOOLCHAIN_ONLY=On \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCLANG_DEFAULT_CXX_STDLIB=libc++ \
-		-DCLANG_DEFAULT_RTLIB=compiler-rt \
-		-DCLANG_DEFAULT_LINKER=lld \
-		-DCLANG_DEFAULT_UNWINDLIB=libunwind \
-		-DLLVM_LOCAL_RPATH='$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/lib;$$ORIGIN/../lib' \
-		-DCMAKE_INSTALL_RPATH="$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/lib;$$ORIGIN/../lib" \
-		-DCMAKE_BUILD_RPATH="$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/lib;$$ORIGIN/../lib" \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)
-	cmake --build build_llvm_stage0
-	cmake --install build_llvm_stage0
+# https://libzip.org/download/
+$(SRC_ROOT)/libzip: | prepare
+	$(call unpack_tar, https://libzip.org/download/libzip-1.11.4.tar.xz, libzip) # revised: 27 oct 2025
 
-$(MUSL_CLANG_SYSROOT)/sysroot:
-	mkdir -p $(MUSL_CLANG_SYSROOT) \
-		$(MUSL_CLANG_SYSROOT)/bin \
-		$(MUSL_CLANG_SYSROOT)/lib \
-		$(MUSL_CLANG_SYSROOT)/libexec \
-		$(MUSL_CLANG_SYSROOT)/include \
-		$(MUSL_CLANG_SYSROOT)/share \
-		$(MUSL_CLANG_SYSROOT)/share/cmake-toolchains \
-		$(MUSL_CLANG_SYSROOT)/$(MUSL_ARCH_CLANG) \
-		$(MUSL_CLANG_SYSROOT)/$(MUSL_ARCH_CLANG)/lib \
-		$(MUSL_CLANG_SYSROOT)/$(MUSL_ARCH_CLANG)/include
-	cd $(MUSL_CLANG_SYSROOT)/lib; ln -s ../$(MUSL_ARCH_CLANG)/lib $(MUSL_ARCH_CLANG)
-	cd $(MUSL_CLANG_SYSROOT)/include; ln -s ../$(MUSL_ARCH_CLANG)/include $(MUSL_ARCH_CLANG)
-	touch $(MUSL_CLANG_SYSROOT)/sysroot
+# https://openssl-library.org/source/index.html
+$(SRC_ROOT)/openssl: | prepare
+	$(call unpack_tar, https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz, openssl) # revised: 27 oct 2025
+	cp -f replacements/openssl/async_posix.c $(SRC_ROOT)/openssl/crypto/async/arch/async_posix.c
 
-$(MUSL_CLANG_SYSROOT)/include/linux/futex.h: replacements/linux/futex.h
-	mkdir -p $(MUSL_CLANG_SYSROOT)/include/linux
-	cp replacements/linux/futex.h $(MUSL_CLANG_SYSROOT)/include/linux/futex.h
+# https://github.com/gost-engine/engine
+$(SRC_ROOT)/openssl-gost-engine: | prepare
+	@$(MKDIR) $(SRC_ROOT)
+	rm -rf $(SRC_ROOT)/openssl-gost-engine
+	cd $(SRC_ROOT); git clone  --recurse-submodules https://github.com/gost-engine/engine.git --depth 1 openssl-gost-engine # revised: 27 oct 2025
+	cp -f replacements/openssl-gost-engine/CMakeLists.txt $(SRC_ROOT)/openssl-gost-engine
 
-$(MUSL_CLANG_SYSROOT)/include/asm/prctl.h: $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/include/asm/prctl.h
-	mkdir -p $(MUSL_CLANG_SYSROOT)/include/asm
-	cp $< $@
+# https://github.com/bytecodealliance/wasm-micro-runtime
+$(SRC_ROOT)/wasm-micro-runtime: | prepare
+	@$(MKDIR) $(SRC_ROOT)
+	rm -rf $(SRC_ROOT)/wasm-micro-runtime
+	cd $(SRC_ROOT); git clone  --recurse-submodules  --branch WAMR-2.4.3 https://github.com/bytecodealliance/wasm-micro-runtime.git --depth 1 wasm-micro-runtime # revised: 27 oct 2025
 
-$(MUSL_CLANG_LIBC): $(MUSL_CLANG_SYSROOT)/sysroot $(MUSL_GCC_CLANG)
-	rm -rf build_musl
-	mkdir build_musl
-	cd build_musl; $(realpath $(MUSL_SRC))/configure \
-		CC=$(realpath $(MUSL_GCC_SYSROOT))/$(MUSL_ARCH_GCC)/bin/clang \
-		CFLAGS="--target=$(MUSL_ARCH_CLANG)" \
-		--prefix=$(realpath $(MUSL_CLANG_SYSROOT)) \
-		--syslibdir=$(realpath $(MUSL_CLANG_SYSROOT))/lib
-	cd build_musl; make -j12; make install;
+# https://github.com/KhronosGroup/Vulkan-Headers
+$(SRC_ROOT)/vulkan-headers: | prepare  # revised: 28 oct 2025
+	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
 
-$(MUSL_CLANG_LIBCXX): $(MUSL_CLANG_LIBC)
-	@echo "Build MUSL_GCC_LIBCXX"
-	rm -rf build_libcxx_clang_runtime
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_GCC_CMAKE_CLANG_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/runtimes -B build_libcxx_clang_runtime \
-		-DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind;compiler-rt;" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DLIBCXX_HAS_MUSL_LIBC=On \
-		-DLIBCXX_HAS_ATOMIC_LIB=Off \
-		-DLIBCXXABI_USE_LLVM_UNWINDER=On \
-		-DLIBCXX_USE_COMPILER_RT=On \
-		-DLIBCXXABI_USE_COMPILER_RT=On \
-		-DLIBUNWIND_USE_COMPILER_RT=On \
-		-DCOMPILER_RT_BUILD_BUILTINS=On \
-		-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
-		-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-		-DCOMPILER_RT_BUILD_XRAY=OFF \
-		-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-		-DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
-		-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-		-DCOMPILER_RT_SCUDO_STANDALONE_SYSROOT_PATH=$(realpath $(MUSL_CLANG_SYSROOT)) \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_CLANG_SYSROOT)
-	cmake --build build_libcxx_clang_runtime
-	cmake --install build_libcxx_clang_runtime
+# https://github.com/KhronosGroup/SPIRV-Headers
+$(SRC_ROOT)/spirv-headers: | prepare  # revised: 28 oct 2025
+	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/SPIRV-Headers.git spirv-headers
 
-$(MUSL_CLANG_ZLIB): $(ZLIB_VER) $(MUSL_GCC_CC)
-	@echo "Build MUSL_GCC_ZLIB: $(MUSL_GCC_ZLIB)"
-	mkdir -p zlib-build
-	cd zlib-build; CC=$(realpath $(MUSL_CLANG_CC)) CFLAGS="-fPIC" ../$(ZLIB_VER)/configure --prefix=$(realpath $(MUSL_CLANG_SYSROOT)) --static --const
-	cd zlib-build; make; make install
-	rm -rf zlib-build
+# https://github.com/KhronosGroup/glslang
+$(SRC_ROOT)/glslang: | prepare # revised: 28 oct 2025
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/glslang.git glslang
 
-$(MUSL_CLANG_CLANG): $(MUSL_CLANG_LIBCXX) $(MUSL_GCC_ZLIB_ARCH)
-	rm -rf build_llvm_stage1
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_GCC_CMAKE_CLANG_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/llvm -B build_llvm_stage1 \
-		-DDEFAULT_SYSROOT=$(realpath $(MUSL_CLANG_SYSROOT)) \
-		-DLLVM_ENABLE_PROJECTS="lld;clang" \
-		-DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind;compiler-rt" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DLLVM_INSTALL_TOOLCHAIN_ONLY=On \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCLANG_DEFAULT_CXX_STDLIB=libc++ \
-		-DCLANG_DEFAULT_RTLIB=compiler-rt \
-		-DCLANG_DEFAULT_LINKER=lld \
-		-DCLANG_DEFAULT_UNWINDLIB=libunwind \
-		-DLIBCXX_HAS_MUSL_LIBC=On \
-		-DLIBCXX_HAS_ATOMIC_LIB=Off \
-		-DLIBCXXABI_USE_LLVM_UNWINDER=On \
-		-DLIBCXX_USE_COMPILER_RT=On \
-		-DLIBCXXABI_USE_COMPILER_RT=On \
-		-DLIBUNWIND_USE_COMPILER_RT=On \
-		-DCOMPILER_RT_BUILD_BUILTINS=On \
-		-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
-		-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-		-DCOMPILER_RT_BUILD_XRAY=OFF \
-		-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-		-DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
-		-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-		-DCOMPILER_RT_SCUDO_STANDALONE_SYSROOT_PATH=$(realpath $(MUSL_CLANG_SYSROOT)) \
-		-DLLVM_LOCAL_RPATH='$(realpath $(MUSL_CLANG_SYSROOT))/lib;$$ORIGIN/../lib' \
-		-DCMAKE_INSTALL_RPATH="$(realpath $(MUSL_CLANG_SYSROOT))/lib;$$ORIGIN/../lib" \
-		-DCMAKE_BUILD_RPATH="$(realpath $(MUSL_CLANG_SYSROOT))/lib;$$ORIGIN/../lib" \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_CLANG_SYSROOT)
-	cmake --build build_llvm_stage1
-	cmake --install build_llvm_stage1
+# https://github.com/KhronosGroup/SPIRV-Tools
+$(SRC_ROOT)/spirv-tools: | prepare # revised: 28 oct 2025
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/SPIRV-Tools.git spirv-tools
 
-$(MUSL_CLANG_CMAKE_CLANG_TOOLCHAIN): $(MUSL_CLANG_SYSROOT)/sysroot
-	@echo "set(CMAKE_SYSTEM_NAME Linux)" > $@
-	@echo "set(CMAKE_SYSROOT $(realpath $(MUSL_CLANG_SYSROOT)))" >> $@
-	@echo "set(CMAKE_C_COMPILER_TARGET $(MUSL_ARCH_CLANG))" >> $@
-	@echo "set(CMAKE_CXX_COMPILER_TARGET $(MUSL_ARCH_CLANG))" >> $@
-	@echo "set(CMAKE_C_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_CXX_FLAGS_INIT \"\")" >> $@
-	@echo "set(CMAKE_C_COMPILER $(realpath $(MUSL_CLANG_SYSROOT))/bin/clang)" >> $@
-	@echo "set(CMAKE_CXX_COMPILER $(realpath $(MUSL_CLANG_SYSROOT))/bin/clang++)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)" >> $@
-	@echo "set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)" >> $@
+#	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0001-Initial-e2k-support.patch
+#	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0002-Windows-clang-fixes.patch
 
+# Inject Russia Ministry of Digital Development certificates
+# https://curl.se/ca
+# https://www.gosuslugi.ru/crt
+replacements/curl/cacert.pem: $(LIBS_MAKE_FILE) | prepare
+	@$(MKDIR) $(TMP_DIR)
+	@$(MKDIR) replacements/curl
+	cd $(TMP_DIR); wget https://curl.se/ca/cacert-2025-09-09.pem # revised: 27 oct 2025
+	printf "\nhttps://www.gosuslugi.ru/crt - Root\n====================\n" > $(TMP_DIR)/russian_trusted_root_ca_pem.crt.txt
+	cd $(TMP_DIR); wget https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt
+	printf "\nhttps://www.gosuslugi.ru/crt - Sub\n====================\n" > $(TMP_DIR)/russian_trusted_sub_ca_pem.crt.txt
+	cd $(TMP_DIR); wget https://gu-st.ru/content/lending/russian_trusted_sub_ca_pem.crt
+	printf "\nhttps://www.gosuslugi.ru/crt - Sub 2024\n====================\n" > $(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt.txt
+	cd $(TMP_DIR); wget https://gu-st.ru/content/lending/russian_trusted_sub_ca_2024_pem.crt
+	cd replacements/curl; cat \
+		$(TMP_DIR)/cacert-2025-09-09.pem \
+		$(TMP_DIR)/russian_trusted_root_ca_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_root_ca_pem.crt \
+		$(TMP_DIR)/russian_trusted_sub_ca_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_sub_ca_pem.crt \
+		$(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt > cacert.pem
+	@rm \
+		$(TMP_DIR)/cacert-2025-09-09.pem \
+		$(TMP_DIR)/russian_trusted_root_ca_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_root_ca_pem.crt \
+		$(TMP_DIR)/russian_trusted_sub_ca_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_sub_ca_pem.crt \
+		$(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt.txt \
+		$(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt
 
-$(MUSL_FINAL_SYSROOT)/sysroot:
-	mkdir -p $(MUSL_FINAL_SYSROOT) \
-		$(MUSL_FINAL_SYSROOT)/bin \
-		$(MUSL_FINAL_SYSROOT)/lib \
-		$(MUSL_FINAL_SYSROOT)/include \
-		$(MUSL_FINAL_SYSROOT)/share \
-		$(MUSL_FINAL_SYSROOT)/lib/$(MUSL_ARCH_CLANG) \
-		$(MUSL_FINAL_SYSROOT)/include/$(MUSL_ARCH_CLANG) \
-	touch $(MUSL_FINAL_SYSROOT)/sysroot
+# https://github.com/Jake-Shadle/xwin/releases
+xwin: prepare
+	@$(MKDIR) $(SRC_ROOT)
+	$(WGET) https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz # revised: 10 feb 2025
+	$(TAR_XF) xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz
+	rm xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz
+	mv xwin-0.6.5-x86_64-unknown-linux-musl xwin
+	cd xwin; ./xwin --accept-license unpack; ./xwin --accept-license splat
+	mv xwin/.xwin-cache/splat xwin/splat
 
-$(MUSL_FINAL_SYSROOT)/include/linux/futex.h: replacements/linux/futex.h
-	mkdir -p $(MUSL_FINAL_SYSROOT)/include/linux
-	cp replacements/linux/futex.h $(MUSL_FINAL_SYSROOT)/include/linux/futex.h
-
-$(MUSL_FINAL_SYSROOT)/include/asm/prctl.h: $(MUSL_GCC_SYSROOT)/$(MUSL_ARCH_GCC)/include/asm/prctl.h
-	mkdir -p $(MUSL_FINAL_SYSROOT)/include/asm
-	cp $< $@
-
-$(MUSL_FINAL_LIBC): $(MUSL_FINAL_SYSROOT)/sysroot $(MUSL_CLANG_CLANG)
-	rm -rf build_musl
-	mkdir build_musl
-	cd build_musl; $(realpath $(MUSL_SRC))/configure \
-		CC=$(realpath $(MUSL_CLANG_SYSROOT))/bin/clang \
-		CFLAGS="--target=$(MUSL_ARCH_CLANG)" \
-		--prefix=$(realpath $(MUSL_FINAL_SYSROOT)) \
-		--syslibdir=$(realpath $(MUSL_FINAL_SYSROOT))/lib
-	cd build_musl; make -j12; make install;
-
-MUSL_FINAL_LIBDIR := $(realpath $(MUSL_FINAL_SYSROOT))/lib
-MUSL_FINAL_RPATH := $(MUSL_FINAL_LIBDIR);$(MUSL_FINAL_LIBDIR)/$(MUSL_ARCH_CLANG);$$ORIGIN/../lib;$$ORIGIN/../lib/$(MUSL_ARCH_CLANG);
-
-$(MUSL_FINAL_CLANG): $(MUSL_FINAL_LIBC) $(MUSL_FINAL_SYSROOT)/include/linux/futex.h
-	rm -rf build_llvm_stage2
-	cmake \
-		-DCMAKE_TOOLCHAIN_FILE=$(realpath $(MUSL_CLANG_CMAKE_CLANG_TOOLCHAIN)) \
-		-G Ninja -S $(LLVM_VER)/llvm -B build_llvm_stage2 \
-		-DDEFAULT_SYSROOT=$(realpath $(MUSL_FINAL_SYSROOT)) \
-		-DLLVM_ENABLE_PROJECTS="lld;clang" \
-		-DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind;compiler-rt" \
-		-DLLVM_TARGETS_TO_BUILD=X86 \
-		-DLLVM_INSTALL_TOOLCHAIN_ONLY=On \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCLANG_DEFAULT_CXX_STDLIB=libc++ \
-		-DCLANG_DEFAULT_RTLIB=compiler-rt \
-		-DCLANG_DEFAULT_LINKER=lld \
-		-DCLANG_DEFAULT_UNWINDLIB=libunwind \
-		-DLIBCXX_HAS_MUSL_LIBC=On \
-		-DLIBCXX_HAS_ATOMIC_LIB=Off \
-		-DLIBCXXABI_USE_LLVM_UNWINDER=On \
-		-DLIBCXX_USE_COMPILER_RT=On \
-		-DLIBCXXABI_USE_COMPILER_RT=On \
-		-DLIBUNWIND_USE_COMPILER_RT=On \
-		-DCOMPILER_RT_BUILD_BUILTINS=On \
-		-DCOMPILER_RT_BUILD_GWP_ASAN=OFF \
-		-DCOMPILER_RT_BUILD_SANITIZERS=OFF \
-		-DCOMPILER_RT_BUILD_XRAY=OFF \
-		-DCOMPILER_RT_BUILD_MEMPROF=OFF \
-		-DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
-		-DCOMPILER_RT_BUILD_LIBFUZZER=OFF \
-		-DCOMPILER_RT_SCUDO_STANDALONE_SYSROOT_PATH=$(realpath $(MUSL_FINAL_SYSROOT)) \
-		-DLLVM_LOCAL_RPATH='$(MUSL_FINAL_RPATH)' \
-		-DCMAKE_INSTALL_RPATH="$(MUSL_FINAL_RPATH)" \
-		-DCMAKE_BUILD_RPATH="$(MUSL_FINAL_RPATH)" \
-		-DLLVM_HOST_TRIPLE=$(MUSL_ARCH_CLANG) \
-		-DCMAKE_INSTALL_PREFIX=$(MUSL_FINAL_SYSROOT)
-	cmake --build build_llvm_stage2
-	cmake --install build_llvm_stage2
-
-gcc-toolchain-files: $(MUSL_GCC_CMAKE_GCC_TOOLCHAIN) $(MUSL_GCC_CMAKE_CLANG_TOOLCHAIN)
-
-$(MUSL_GCC_SYSROOT).tar.xz: $(MUSL_GCC_SYSROOT) gcc-toolchain-files $(MUSL_GCC_CC)
-	tar -cJf $@ $(MUSL_GCC_SYSROOT)
-
-stage0: gcc-toolchain-files $(MUSL_GCC_CC) $(MUSL_GCC_LIBCXX) $(MUSL_GCC_LIBCRT) $(MUSL_GCC_CLANG)
-
-stage1-files: \
-	$(MUSL_CLANG_SYSROOT)/include/linux/futex.h \
-	$(MUSL_CLANG_SYSROOT)/include/asm/prctl.h
-
-stage1: $(MUSL_CLANG_SYSROOT)/sysroot $(MUSL_CLANG_LIBC) $(MUSL_CLANG_LIBCXX) $(MUSL_CLANG_CLANG) $(MUSL_CLANG_ZLIB) \
-	stage1-files
-
-stage2-files: \
-	$(MUSL_FINAL_SYSROOT)/include/linux/futex.h \
-	$(MUSL_FINAL_SYSROOT)/include/asm/prctl.h
-
-stage2: $(MUSL_FINAL_SYSROOT)/sysroot $(MUSL_FINAL_LIBC) $(MUSL_FINAL_CLANG) stage2-files
-
-all: stage0 $(MUSL_CLANG_STAGE1_SYSROOT)
-
-archive: $(MUSL_GCC_SYSROOT).tar.xz
-
-.PHONY: stage0 all gcc-toolchain-files archive musl-gcc-crt-link stage1-files stage1 stage2-files stage2
+.PHONY: all clean prepare
