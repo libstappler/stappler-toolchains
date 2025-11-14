@@ -27,10 +27,10 @@ include configure.mk
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
 	LIBPNG_CONFIG=$(PREFIX)/bin/libpng16-config \
-	--with-bzip2=no \
+	--with-bzip2=yes \
 	--with-zlib=yes \
 	--with-png=yes \
-	--with-harfbuzz=no \
+	--with-harfbuzz=yes \
 	--with-pic=yes \
 	--with-brotli=yes \
 	--enable-static=yes \

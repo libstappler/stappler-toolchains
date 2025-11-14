@@ -24,24 +24,23 @@ LIBNAME = dbus
 
 include configure.mk
 
-CONFIGURE := \
-	$(CONFIGURE_CMAKE) \
-	-DENABLE_TRADITIONAL_ACTIVATION=On \
-	-DDBUS_BUILD_TESTS=Off \
-	-DDBUS_WITH_GLIB=Off \
-	-DDBUS_ENABLE_VERBOSE_MODE=Off \
-	-DDBUS_DISABLE_ASSERT=On \
-	-DENABLE_SYSTEMD=Off \
-	-DDBUS_BUS_ENABLE_SYSTEMD=Off \
-	-DDBUS_ENABLE_PKGCONFIG=Off \
-	-DSYSTEMD_FOUND=Off \
-	
-
 all:
-	@rm -rf $(LIBNAME)
-	@mkdir -p $(LIBNAME)
-	cd $(LIBNAME); \
-		cmake $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE); \
-		cmake --build . ;\
-		cmake --install .
 	rm -rf $(LIBNAME)
+	mkdir -p $(LIBNAME)
+	cd $(LIB_SRC_DIR)/$(LIBNAME); meson setup ../../linux/$(LIBNAME) \
+		-Dprefix=$(PREFIX) \
+		-Dlibdir=$(PREFIX)/lib \
+		-Druntime_dir=/run \
+		-Dbindir=$(abspath $(LIBNAME)/bindir) \
+		-Ddatadir=$(abspath $(LIBNAME)/datadir) \
+		-Ddefault_library=static \
+		-Dsystemd=disabled \
+		-Dx11_autolaunch=disabled \
+		-Dmessage_bus=false \
+		-Dselinux=disabled \
+		-Dstats=false \
+		-Dmodular_tests=disabled
+	cd $(LIBNAME); meson compile
+	cd $(LIBNAME); meson install
+	rm -rf $(LIBNAME)
+	rm -rf $(PREFIX)/var

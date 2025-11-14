@@ -40,6 +40,5 @@ all:
 		make -j8; \
 		make install
 	rm -rf $(LIBNAME)
-	rm -rf $(PREFIX)/share
 
 .PHONY: all

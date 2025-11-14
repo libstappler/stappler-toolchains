@@ -29,8 +29,8 @@ CONFIGURE := \
 	--disable-dependency-tracking
 
 all:
-	@mkdir -p $(LIBNAME)
 	rm -rf $(LIBNAME)
+	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \

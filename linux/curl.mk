@@ -67,7 +67,7 @@ CONFIGURE := \
 	--with-zlib \
 	--with-brotli \
 	--with-libidn2 \
-	--without-zstd \
+	--with-zstd \
 	--without-libpsl \
 	--without-ca-path \
 	--without-libssh2 \
@@ -101,6 +101,7 @@ CONFIGURE += \
 endif
 
 all:
+	@rm -rf $(LIBNAME)
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \

@@ -24,12 +24,12 @@ LIBNAME = libuidna
 
 include configure.mk
 
-CONFIGURE := OUTDIR=$(abspath $(LIBNAME)) LIBNAME=libidn2 PREFIX=$(PREFIX) CC=$(CC) CXX=$(CXX) CFLAGS= CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR)
+CONFIGURE := OUTDIR=$(abspath $(LIBNAME)) LIBNAME=libidn2 PREFIX=$(abspath $(PREFIX)) CC=$(CC) CXX=$(CXX) CFLAGS= CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) UIDNA_LIBCXX=c++
 
 all:
+	@rm -rf $(LIBNAME)
 	@mkdir -p $(PREFIX)/lib $(PREFIX)/include
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(MAKE) -C $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE) install-static install-include install-pc
-	sed -i -e 's/-lidn2 -lstdc++/-lidn2/g' $(PREFIX)/lib/pkgconfig/libidn2.pc
-	rm -rf $(LIBNAME)
+	@rm -rf $(LIBNAME)

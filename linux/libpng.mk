@@ -37,7 +37,7 @@ all:
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install
-	cp -f $(LIBNAME)/bin/libpng16-config $(PREFIX)/bin/libpng16-config
+	cp -f $(LIBNAME)/prefix/bin/libpng16-config $(PREFIX)/bin/libpng16-config
 	sed -i -e 's/libs="-lpng16"/libs="-lz -lpng16"/g' $(PREFIX)/bin/libpng16-config
 	sed -i -e 's/libdir=".*$$/libdir="lib"/g' $(PREFIX)/bin/libpng16-config
 	sed -i -e 's/includedir=".*$$/includedir="include"/g' $(PREFIX)/bin/libpng16-config

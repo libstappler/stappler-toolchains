@@ -29,9 +29,9 @@ include configure.mk
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
 	-DBUILD_SHARED_LIBS=OFF \
-	-DENABLE_BZIP2=OFF \
-	-DENABLE_LZMA=OFF \
-	-DENABLE_ZSTD=OFF \
+	-DENABLE_BZIP2=ON \
+	-DENABLE_LZMA=ON \
+	-DENABLE_ZSTD=ON \
 	-DBUILD_TOOLS=OFF \
 	-DBUILD_REGRESS=OFF \
 	-DBUILD_EXAMPLES=OFF \
@@ -75,3 +75,5 @@ all:
 	if [ -d "$(PREFIX)/lib64" ]; then rm -rf $(PREFIX)/lib64; fi
 	mv -f $(PREFIX)/lib/libzip.a $(PREFIX)/lib/libzip-$(VARIANT).a
 	rm -rf $(LIBNAME)
+
+.PHONY: all

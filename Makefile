@@ -33,14 +33,19 @@ MKDIR = mkdir -p
 TAR_XF = tar -xf
 
 LIBS = \
+	bzip2 \
+	xz \
+	zstd \
 	jpeg \
 	libjpeg-turbo \
 	libpng \
 	giflib \
 	libwebp \
+	tiff \
 	brotli \
 	curl \
 	freetype \
+	harfbuzz \
 	sqlite \
 	libuidna \
 	mbedtls \
@@ -53,7 +58,21 @@ LIBS = \
 	vulkan-headers \
 	spirv-headers \
 	glslang \
-	spirv-tools
+	spirv-tools \
+	vulkan-loader \
+	icu4c \
+	dbus \
+	libxcb \
+	xcb-proto \
+	libXau \
+	xorgproto \
+	xkbcommon \
+	xcb-util-keysyms \
+	xcb-util-errors \
+	xcb-util-cursor \
+	wayland \
+	ffi \
+	expat
 
 UNAME := $(shell uname -a)
 
@@ -88,6 +107,18 @@ clean:
 $(SRC_ROOT)/zlib: | prepare
 	$(call unpack_tar, https://www.zlib.net/zlib-1.3.1.tar.gz, zlib) # revised: 27 oct 2025
 
+# https://sourceware.org/bzip2/downloads.html
+$(SRC_ROOT)/bzip2: | prepare
+	$(call unpack_tar, https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz, bzip2) # revised: 3 nov 2025
+
+# https://tukaani.org/xz/#_source_packages
+$(SRC_ROOT)/xz: | prepare
+	$(call unpack_tar, https://github.com/tukaani-project/xz/releases/download/v5.8.1/xz-5.8.1.tar.xz, xz) # revised: 3 nov 2025
+
+# https://github.com/facebook/zstd/releases/tag/v1.5.7
+$(SRC_ROOT)/zstd: | prepare
+	$(call unpack_tar, https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz, zstd) # revised: 3 nov 2025
+
 # http://www.ijg.org/
 $(SRC_ROOT)/jpeg: | prepare
 	$(call unpack_tar, http://ijg.org/files/jpegsrc.v9f.tar.gz, jpeg) # revised: 27 oct 2025
@@ -108,6 +139,10 @@ $(SRC_ROOT)/giflib: | prepare
 $(SRC_ROOT)/libwebp: | prepare
 	$(call unpack_tar, https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz, libwebp) # revised: 27 oct 2025
 
+# https://download.osgeo.org/libtiff/?C=M&O=D
+$(SRC_ROOT)/tiff: | prepare
+	$(call unpack_tar, https://download.osgeo.org/libtiff/tiff-4.7.1.tar.xz, tiff) # revised: 3 nov 2025
+
 # https://github.com/google/brotli/releases
 $(SRC_ROOT)/brotli: | prepare
 	$(call unpack_tar, https://github.com/google/brotli/archive/refs/tags/v1.1.0.tar.gz, brotli) # revised: 27 oct 2025
@@ -127,6 +162,10 @@ $(SRC_ROOT)/curl: | prepare
 # https://download.savannah.gnu.org/releases/freetype/?C=M&O=D
 $(SRC_ROOT)/freetype: | prepare
 	$(call unpack_tar, https://download.savannah.gnu.org/releases/freetype/freetype-2.14.1.tar.xz, freetype) # revised: 27 oct 2025
+
+# https://github.com/harfbuzz/harfbuzz/releases/
+$(SRC_ROOT)/harfbuzz: | prepare
+	$(call unpack_tar, https://github.com/harfbuzz/harfbuzz/releases/download/12.1.0/harfbuzz-12.1.0.tar.xz, harfbuzz) # revised: 3 nov 2025
 
 # https://www.sqlite.org/download.html
 $(SRC_ROOT)/sqlite: | prepare
@@ -179,6 +218,63 @@ $(SRC_ROOT)/glslang: | prepare # revised: 28 oct 2025
 # https://github.com/KhronosGroup/SPIRV-Tools
 $(SRC_ROOT)/spirv-tools: | prepare # revised: 28 oct 2025
 	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/SPIRV-Tools.git spirv-tools
+
+# https://github.com/KhronosGroup/Vulkan-Loader
+$(SRC_ROOT)/vulkan-loader: | prepare # revised: 9 nov 2025
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/Vulkan-Loader.git vulkan-loader
+
+# https://github.com/unicode-org/icu/releases
+$(SRC_ROOT)/icu4c: | prepare
+	$(call unpack_tar, https://github.com/unicode-org/icu/releases/download/release-78.1/icu4c-78.1-sources.tgz, icu4c) # revised: 6 nov 2025
+
+# https://dbus.freedesktop.org/releases/dbus/?C=M;O=D
+$(SRC_ROOT)/dbus: | prepare
+	$(call unpack_tar, https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz, dbus) # revised: 5 nov 2025
+
+# https://xcb.freedesktop.org/dist/?C=M;O=D
+$(SRC_ROOT)/libxcb: | prepare
+	$(call unpack_tar, https://xcb.freedesktop.org/dist/libxcb-1.17.0.tar.xz, libxcb) # revised: 5 nov 2025
+
+# https://xcb.freedesktop.org/dist/?C=M;O=D
+$(SRC_ROOT)/xcb-proto: | prepare
+	$(call unpack_tar, https://xcb.freedesktop.org/dist/xcb-proto-1.17.0.tar.xz, xcb-proto) # revised: 5 nov 2025
+
+# https://www.x.org/releases/individual/lib/?C=M;O=D
+$(SRC_ROOT)/libXau: | prepare
+	$(call unpack_tar, https://www.x.org/archive/individual/lib/libXau-1.0.12.tar.xz, libXau) # revised: 5 nov 2025
+	
+# https://www.x.org/releases/individual/proto/?C=M;O=D
+$(SRC_ROOT)/xorgproto: | prepare
+	$(call unpack_tar, https://www.x.org/releases/individual/proto/xorgproto-2024.1.tar.xz, xorgproto) # revised: 5 nov 2025
+
+# https://github.com/xkbcommon/libxkbcommon/releases
+$(SRC_ROOT)/xkbcommon: | prepare
+	$(call unpack_tar, https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.12.3.tar.gz, xkbcommon) # revised: 6 nov 2025
+
+# https://www.x.org/releases/individual/lib/?C=M;O=D
+$(SRC_ROOT)/xcb-util-keysyms: | prepare
+	$(call unpack_tar, https://www.x.org/archive/individual/lib/xcb-util-keysyms-0.4.1.tar.xz, xcb-util-keysyms) # revised: 6 nov 2025
+
+# https://www.x.org/releases/individual/lib/?C=M;O=D
+$(SRC_ROOT)/xcb-util-errors: | prepare
+	$(call unpack_tar, https://www.x.org/archive/individual/lib/xcb-util-errors-1.0.1.tar.xz, xcb-util-errors) # revised: 6 nov 2025
+
+# https://www.x.org/releases/individual/lib/?C=M;O=D
+$(SRC_ROOT)/xcb-util-cursor: | prepare
+	$(call unpack_tar, https://www.x.org/archive/individual/lib/xcb-util-cursor-0.1.6.tar.xz, xcb-util-cursor) # revised: 6 nov 2025
+
+# https://wayland.freedesktop.org/releases.html
+$(SRC_ROOT)/wayland: | prepare
+	$(call unpack_tar, https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.24.0/downloads/wayland-1.24.0.tar.xz, wayland) # revised: 6 nov 2025
+
+# https://github.com/libffi/libffi/releases
+$(SRC_ROOT)/ffi: | prepare
+	$(call unpack_tar, https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz, ffi) # revised: 6 nov 2025
+
+# https://github.com/libexpat/libexpat/releases
+$(SRC_ROOT)/expat: | prepare
+	$(call unpack_tar, https://github.com/libexpat/libexpat/releases/download/R_2_7_3/expat-2.7.3.tar.xz, expat) # revised: 6 nov 2025
+
 
 #	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0001-Initial-e2k-support.patch
 #	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0002-Windows-clang-fixes.patch

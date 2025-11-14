@@ -22,11 +22,16 @@ The purpose of this repository is to provide universal complete toolchain for C/
 ### Stappler SDK dependencies
 
 * [zlib](https://www.zlib.net/)
+* [bzip2](https://sourceware.org/bzip2/downloads.html)
+* [xz](https://tukaani.org/xz/#_source_packages)
+* [zstd](https://github.com/facebook/zstd/releases/tag/v1.5.7)
 * [libjpeg](http://www.ijg.org/) or [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/releases)
 * [libpng](http://www.libpng.org/pub/png/libpng.html)
 * [giflib](https://giflib.sourceforge.net/)
 * [WebP](https://github.com/webmproject/libwebp)
+* [TIFF](https://download.osgeo.org/libtiff/?C=M&O=D)
 * [FreeType](https://freetype.org/)
+* [harfbuzz](https://github.com/harfbuzz/harfbuzz/releases/)
 * [brotli](https://github.com/google/brotli/releases) compression library
 * [MbedTLS](https://github.com/Mbed-TLS/mbedtls) crypto library
 * [OpenSSL](https://openssl-library.org/source/index.html) crypto library
@@ -44,6 +49,8 @@ The purpose of this repository is to provide universal complete toolchain for C/
 * XCB
 * XKB
 * Wayland-client
+
+* [fdhelper](toolchain-linux/fdhelper) - helper for dlopen with static musl apps
 
 ### Russian CA certificates and GOST cyphers
 
