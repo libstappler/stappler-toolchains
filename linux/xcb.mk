@@ -26,7 +26,7 @@ LIBRAME_XAU = libXau
 
 LIBNAME = libxcb
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \

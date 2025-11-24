@@ -22,13 +22,13 @@
 
 LIBNAME = harfbuzz
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
 	-DHB_HAVE_FREETYPE=On \
-	-DFREETYPE_LIBRARY="$(PREFIX)/lib/libfreetype.a" \
-	-DFREETYPE_INCLUDE_DIRS="$(PREFIX)/include" \
+	-DFREETYPE_LIBRARY="$(SP_INSTALL_PREFIX)/lib/libfreetype.a" \
+	-DFREETYPE_INCLUDE_DIRS="$(SP_INSTALL_PREFIX)/include" \
 
 all:
 	@rm -rf $(LIBNAME)

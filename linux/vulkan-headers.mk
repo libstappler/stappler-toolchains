@@ -22,7 +22,7 @@
 
 LIBNAME = vulkan-headers
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
@@ -33,5 +33,5 @@ all:
 	cd $(LIBNAME); \
 		cmake $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE); \
 		cmake --install .
-	touch $(PREFIX)/include/vulkan/vulkan.h
+	touch $(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h
 	rm -rf $(LIBNAME)

@@ -24,7 +24,7 @@ VARIANT ?= mbedtls
 
 LIBNAME = curl
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
@@ -95,7 +95,7 @@ all:
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install
-	mv -f $(PREFIX)/lib/libcurl.a $(PREFIX)/lib/libcurl-$(VARIANT).a
+	mv -f $(SP_INSTALL_PREFIX)/lib/libcurl.a $(SP_INSTALL_PREFIX)/lib/libcurl-$(VARIANT).a
 	rm -rf $(LIBNAME)
 
 .PHONY: all

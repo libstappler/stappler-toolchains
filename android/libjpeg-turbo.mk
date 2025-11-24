@@ -22,7 +22,7 @@
 
 LIBNAME = libjpeg-turbo
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) -DENABLE_SHARED=FALSE -DWITH_TURBOJPEG=FALSE

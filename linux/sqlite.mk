@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +23,7 @@
 
 LIBNAME = sqlite
 
-include configure.mk
+include ../common/configure.mk
 
 all:
 	@mkdir -p $(PREFIX)/lib $(PREFIX)/include

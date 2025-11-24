@@ -22,14 +22,15 @@
 
 LIBNAME = bzip2
 
+include ../common/configure.mk
+
 all:
 	rm -rf $(LIBNAME)
 	cp -rf $(LIB_SRC_DIR)/$(LIBNAME) $(LIBNAME)
 	cd $(LIBNAME); \
 		CC=$(CC) AR=$(AR) make -j8 CFLAGS="$(OPT) -D_FILE_OFFSET_BITS=64" libbz2.a
-	mkdir -p $(PREFIX)/include $(PREFIX)/lib
-	cp -f $(LIBNAME)/bzlib.h $(PREFIX)/include
-	cp -f $(LIBNAME)/libbz2.a $(PREFIX)/lib
+	cp -f $(LIBNAME)/bzlib.h $(SP_INSTALL_PREFIX)/include
+	cp -f $(LIBNAME)/libbz2.a $(SP_INSTALL_PREFIX)/lib
 	rm -rf $(LIBNAME)
 
 .PHONY: all

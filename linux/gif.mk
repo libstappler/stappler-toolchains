@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,11 +23,11 @@
 
 LIBNAME = giflib
 
-include configure.mk
+include ../common/configure.mk
 
 all:
-	@mkdir -p $(PREFIX)/lib $(PREFIX)/include
+	@mkdir -p $(SP_INSTALL_PREFIX)/lib $(SP_INSTALL_PREFIX)/include
 	$(MAKE) -C $(LIB_SRC_DIR)/$(LIBNAME) clean
 	$(MAKE) -j8 -C $(LIB_SRC_DIR)/$(LIBNAME) CFLAGS="$(OPT) -std=gnu99 -Wall" CC=$(CC) AR=$(AR) libgif.a
-	mv -f $(LIB_SRC_DIR)/$(LIBNAME)/libgif.a $(PREFIX)/lib/libgif.a
-	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/gif_lib.h $(PREFIX)/include/gif_lib.h
+	mv -f $(LIB_SRC_DIR)/$(LIBNAME)/libgif.a $(SP_INSTALL_PREFIX)/lib/libgif.a
+	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/gif_lib.h $(SP_INSTALL_PREFIX)/include/gif_lib.h

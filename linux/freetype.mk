@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,11 +23,11 @@
 
 LIBNAME = freetype
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
-	LIBPNG_CONFIG=$(PREFIX)/bin/libpng16-config \
+	LIBPNG_CONFIG=$(SP_INSTALL_PREFIX)/bin/libpng16-config \
 	--with-bzip2=yes \
 	--with-zlib=yes \
 	--with-png=yes \
@@ -43,7 +44,7 @@ all:
 		make -j8; \
 		make install
 	rm -rf $(LIBNAME)
-	cp -rf $(PREFIX)/include/freetype2/* $(PREFIX)/include
-	rm -rf $(PREFIX)/include/freetype2
+	cp -rf $(SP_INSTALL_PREFIX)/include/freetype2/* $(SP_INSTALL_PREFIX)/include
+	rm -rf $(SP_INSTALL_PREFIX)/include/freetype2
 
 .PHONY: all

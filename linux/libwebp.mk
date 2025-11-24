@@ -22,11 +22,11 @@
 
 LIBNAME = libwebp
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
-	LIBPNG_CONFIG=$(PREFIX)/bin/libpng16-config \
+	LIBPNG_CONFIG=$(SP_INSTALL_PREFIX)/bin/libpng16-config \
 	--disable-gl \
 	--disable-sdl \
 	--disable-tiff \

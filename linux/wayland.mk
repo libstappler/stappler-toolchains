@@ -22,7 +22,7 @@
 
 LIBNAME = wayland
 
-include configure.mk
+include ../common/configure.mk
 
 all:
 	rm -rf $(LIBNAME)

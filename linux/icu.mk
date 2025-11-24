@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,14 +23,23 @@
 
 LIBNAME = icu4c
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
-	LDFLAGS="--sysroot=$(PREFIX) -L$(PREFIX)/lib -static -lc++ -lc++abi" \
 	--disable-tests \
 	--disable-samples \
-	--with-data-packaging=static
+	--with-data-packaging=static \
+
+
+ifeq ($(ARCH),e2k)
+CONFIGURE += -with-cross-build=/
+else
+ifndef SP_NATIVE
+CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -static -lc++ -lc++abi"
+endif
+endif
+
 
 all:
 	rm -rf $(LIBNAME)
@@ -39,8 +49,8 @@ all:
 		make -j8; \
 		make install
 
-	sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(PREFIX)/lib/pkgconfig/icu-uc.pc
+	sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
 	rm -rf $(LIBNAME)
-	rm -rf $(PREFIX)/sbin
+	rm -rf $(SP_INSTALL_PREFIX)/sbin
 
 .PHONY: all

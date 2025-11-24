@@ -22,7 +22,7 @@
 
 LIBNAME = libpng
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
@@ -38,8 +38,8 @@ all:
 		make -j8; \
 		make install
 	rm -rf $(LIBNAME)
-	cp -f $(PREFIX)/include/libpng16/* $(PREFIX)/include
-	rm -rf $(PREFIX)/include/libpng16
-	rm -rf $(PREFIX)/bin/png*
+	cp -f $(SP_INSTALL_PREFIX)/include/libpng16/* $(SP_INSTALL_PREFIX)/include
+	rm -rf $(SP_INSTALL_PREFIX)/include/libpng16
+	rm -rf $(SP_INSTALL_PREFIX)/bin/png*
 
 .PHONY: all

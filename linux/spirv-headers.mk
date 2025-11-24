@@ -22,7 +22,7 @@
 
 LIBNAME = spirv-headers
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
@@ -33,5 +33,5 @@ all:
 	cd $(LIBNAME); \
 		cmake $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE); \
 		cmake --install .
-	touch $(PREFIX)/include/spirv/unified1/spirv.h
+	touch $(SP_INSTALL_PREFIX)/include/spirv/unified1/spirv.h
 	rm -rf $(LIBNAME)

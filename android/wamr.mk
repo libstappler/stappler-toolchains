@@ -22,7 +22,7 @@
 
 LIBNAME = wasm-micro-runtime
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE_ARGS := \
 	$(CONFIGURE_CMAKE) \
@@ -73,30 +73,30 @@ CONFIGURE_DEBUG := \
 	-DWAMR_BUILD_DEBUG_AOT=1 \
 	-DWAMR_BUILD_FAST_INTERP=0
 
-INCLUDES := $(PREFIX)/include/wamr/wasm_export.h $(PREFIX)/include/wamr/lib_export.h
+INCLUDES := $(SP_INSTALL_PREFIX)/include/wamr/wasm_export.h $(SP_INSTALL_PREFIX)/include/wamr/lib_export.h
 
-$(PREFIX)/include/wamr/wasm_export.h:
-	mkdir -p $(PREFIX)/include/wamr
-	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/core/iwasm/include/wasm_export.h $(PREFIX)/include/wamr/wasm_export.h
+$(SP_INSTALL_PREFIX)/include/wamr/wasm_export.h:
+	mkdir -p $(SP_INSTALL_PREFIX)/include/wamr
+	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/core/iwasm/include/wasm_export.h $(SP_INSTALL_PREFIX)/include/wamr/wasm_export.h
 
-$(PREFIX)/include/wamr/lib_export.h:
-	mkdir -p $(PREFIX)/include/wamr
-	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/core/iwasm/include/lib_export.h $(PREFIX)/include/wamr/lib_export.h
+$(SP_INSTALL_PREFIX)/include/wamr/lib_export.h:
+	mkdir -p $(SP_INSTALL_PREFIX)/include/wamr
+	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/core/iwasm/include/lib_export.h $(SP_INSTALL_PREFIX)/include/wamr/lib_export.h
 
-$(PREFIX)/lib/libiwasm-release.a:
+$(SP_INSTALL_PREFIX)/lib/libiwasm-release.a:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); cmake $(CONFIGURE) $(LIB_SRC_DIR)/$(LIBNAME)
 	cd $(LIBNAME); cmake  --build . --config Release
-	cp -f $(LIBNAME)/libiwasm.a $(PREFIX)/lib/libiwasm-release.a
+	cp -f $(LIBNAME)/libiwasm.a $(SP_INSTALL_PREFIX)/lib/libiwasm-release.a
 	rm -rf $(LIBNAME)
 
-$(PREFIX)/lib/libiwasm-debug.a:
+$(SP_INSTALL_PREFIX)/lib/libiwasm-debug.a:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); cmake $(CONFIGURE_DEBUG) $(LIB_SRC_DIR)/$(LIBNAME)
 	cd $(LIBNAME); cmake  --build . --config Debug
-	cp -f $(LIBNAME)/libiwasm.a $(PREFIX)/lib/libiwasm-debug.a
+	cp -f $(LIBNAME)/libiwasm.a $(SP_INSTALL_PREFIX)/lib/libiwasm-debug.a
 	rm -rf $(LIBNAME)
 
-all: $(INCLUDES) $(PREFIX)/lib/libiwasm-release.a $(PREFIX)/lib/libiwasm-debug.a
+all: $(INCLUDES) $(SP_INSTALL_PREFIX)/lib/libiwasm-release.a $(SP_INSTALL_PREFIX)/lib/libiwasm-debug.a
 
 .PHONY: all

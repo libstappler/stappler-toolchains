@@ -22,7 +22,7 @@
 
 LIBNAME = tiff
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \

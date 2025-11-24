@@ -21,7 +21,7 @@
 
 .DEFAULT_GOAL := all
 
-LCC_TOOLCHAIN_PATH ?= /opt/mcst/lcc-1.28.09.e2k-v7.6.1
+LCC_TOOLCHAIN_PATH ?= /opt/mcst/lcc-1.29.12.e2k-v5.8c2.linux-6.1
 
 THIS_FILE := $(lastword $(MAKEFILE_LIST))
 MAKE_FILE := $(realpath $(lastword $(MAKEFILE_LIST)))
@@ -75,18 +75,22 @@ INCLUDES := \
 
 ifndef ARCH
 
-ARCHS := x86_64
+ARCHS := e2k x86_64
 
 all: $(ARCHS)
 
 clean:
-	rm -rf x86_64 e2k aarch64
+
+native:
+	@mkdir -p $(abspath ../native) $(abspath ../native/include) $(abspath ../native/lib) $(abspath ../native/bin)
+	$(MAKE) -f $(THIS_FILE) ARCH=native
 
 x86_64:
 	$(MAKE) -f $(THIS_FILE) ARCH=x86_64 SP_TARGET=x86_64-unknown-linux-musl
 
 e2k:
-	$(MAKE) -f $(THIS_FILE) ARCH=e2k SP_TARGET=e2k-unknown-linux-musl TOOLCHAIN_PATH=$(LCC_TOOLCHAIN_PATH)
+	@mkdir -p $(abspath ../e2k-unknown-linux) $(abspath ../e2k-unknown-linux/include) $(abspath ../e2k-unknown-linux/lib) $(abspath ../e2k-unknown-linux/bin)
+	$(MAKE) -f $(THIS_FILE) ARCH=e2k SP_TARGET=e2k-unknown-linux SP_TOOLCHAIN_PREFIX=$(LCC_TOOLCHAIN_PATH)/fs
 
 aarch64:
 	$(MAKE) -f $(THIS_FILE) ARCH=aarch64 SP_TARGET=aarch64-unknown-linux-musl
@@ -95,18 +99,41 @@ aarch64:
 
 else # ARCH
 
-TOOLCHAIN_PATH ?= $(realpath ../$(SP_TARGET))
+ifeq ($(ARCH),native)
 
-CC := $(realpath $(TOOLCHAIN_PATH)/bin/cc)
-CXX := $(realpath $(TOOLCHAIN_PATH)/bin/c++)
-AR := $(realpath $(TOOLCHAIN_PATH)/bin/ar)
+SP_INSTALL_PREFIX ?= $(realpath ../native)
 
-PREFIX := $(TOOLCHAIN_PATH)
+CC := gcc
+CXX := g++
+AR := ar
+
+ARCH := $(shell uname -m)
+SP_TARGET := $(ARCH)-unknown-linux
+SP_IS_NATIVE := 1
+
+else # ($(ARCH),native)
+
+SP_TOOLCHAIN_PREFIX ?= $(realpath ../$(SP_TARGET))
+SP_INSTALL_PREFIX ?= $(realpath ../$(SP_TARGET))
+
+ifeq ($(ARCH),e2k)
+CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-gcc)
+CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-g++)
+AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-ar)
+else
+CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/cc)
+CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/c++)
+AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/ar)
+endif
+
+endif # ($(ARCH),native)
+
 LIB_SRC_DIR := $(realpath $(MAKE_ROOT)../src)
 
 FORWARD_VARS := \
+	LINUX=1 \
 	ARCH=$(ARCH) \
-	PREFIX=$(PREFIX) \
+	SP_INSTALL_PREFIX=$(SP_INSTALL_PREFIX) \
 	SP_TARGET=$(SP_TARGET) \
 	CC=$(CC) \
 	CXX=$(CXX) \
@@ -115,127 +142,135 @@ FORWARD_VARS := \
 	LIB_SRC_DIR=$(LIB_SRC_DIR) \
 	MAKE_ROOT=$(MAKE_ROOT)
 
-ARCH_LIBS = $(addprefix $(PREFIX)/lib/,$(LIBS))
+ifdef SP_TOOLCHAIN_PREFIX
+FORWARD_VARS += SP_TOOLCHAIN_PREFIX=$(SP_TOOLCHAIN_PREFIX)
+endif
 
-ARCH_INCLUDES  = $(addprefix $(PREFIX)/include/,$(INCLUDES))
+ifdef SP_IS_NATIVE
+FORWARD_VARS += SP_NATIVE=1
+endif
 
-ARCH_BINS  = $(addprefix $(PREFIX)/bin/,$(BINS))
+ARCH_LIBS = $(addprefix $(SP_INSTALL_PREFIX)/lib/,$(LIBS))
+
+ARCH_INCLUDES  = $(addprefix $(SP_INSTALL_PREFIX)/include/,$(INCLUDES))
+
+ARCH_BINS  = $(addprefix $(SP_INSTALL_PREFIX)/bin/,$(BINS))
 
 all: $(ARCH_LIBS) $(ARCH_INCLUDES) $(ARCH_BINS)
 
-$(PREFIX)/lib/libbz2.a: $(MAKE_ROOT)bzip2.mk
+$(SP_INSTALL_PREFIX)/lib/libbz2.a: $(MAKE_ROOT)bzip2.mk
 	$(MAKE) -f $(MAKE_ROOT)bzip2.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/liblzma.a: $(MAKE_ROOT)xz.mk
+$(SP_INSTALL_PREFIX)/lib/liblzma.a: $(MAKE_ROOT)xz.mk
 	$(MAKE) -f $(MAKE_ROOT)xz.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libjpeg.a: $(MAKE_ROOT)libjpeg-turbo.mk
+$(SP_INSTALL_PREFIX)/lib/libjpeg.a: $(MAKE_ROOT)libjpeg-turbo.mk
 	$(MAKE) -f $(MAKE_ROOT)libjpeg-turbo.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libzstd.a: $(MAKE_ROOT)zstd.mk
+$(SP_INSTALL_PREFIX)/lib/libzstd.a: $(MAKE_ROOT)zstd.mk
 	$(MAKE) -f $(MAKE_ROOT)zstd.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libpng16.a: $(MAKE_ROOT)libpng.mk
+$(SP_INSTALL_PREFIX)/lib/libpng16.a: $(MAKE_ROOT)libpng.mk
 	$(MAKE) -f $(MAKE_ROOT)libpng.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libbrotlienc.a: $(MAKE_ROOT)brotli.mk
+$(SP_INSTALL_PREFIX)/lib/libbrotlienc.a: $(MAKE_ROOT)brotli.mk
 	$(MAKE) -f $(MAKE_ROOT)brotli.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libgif.a: $(MAKE_ROOT)gif.mk
+$(SP_INSTALL_PREFIX)/lib/libgif.a: $(MAKE_ROOT)gif.mk
 	$(MAKE) -f $(MAKE_ROOT)gif.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libwebp.a: $(MAKE_ROOT)libwebp.mk $(PREFIX)/lib/libpng16.a $(PREFIX)/lib/libjpeg.a $(PREFIX)/lib/libgif.a
+$(SP_INSTALL_PREFIX)/lib/libwebp.a: $(MAKE_ROOT)libwebp.mk $(SP_INSTALL_PREFIX)/lib/libpng16.a $(SP_INSTALL_PREFIX)/lib/libjpeg.a $(SP_INSTALL_PREFIX)/lib/libgif.a
 	$(MAKE) -f $(MAKE_ROOT)libwebp.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libtiff.a: $(MAKE_ROOT)tiff.mk $(PREFIX)/lib/libwebp.a $(PREFIX)/lib/liblzma.a $(PREFIX)/lib/libzstd.a
+$(SP_INSTALL_PREFIX)/lib/libtiff.a: $(MAKE_ROOT)tiff.mk $(SP_INSTALL_PREFIX)/lib/libwebp.a $(SP_INSTALL_PREFIX)/lib/liblzma.a $(SP_INSTALL_PREFIX)/lib/libzstd.a
 	$(MAKE) -f $(MAKE_ROOT)tiff.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libfreetype.a: $(MAKE_ROOT)freetype.mk $(PREFIX)/lib/libbrotlienc.a $(PREFIX)/lib/libpng16.a $(PREFIX)/lib/libbz2.a
+$(SP_INSTALL_PREFIX)/lib/libfreetype.a: $(MAKE_ROOT)freetype.mk $(SP_INSTALL_PREFIX)/lib/libbrotlienc.a $(SP_INSTALL_PREFIX)/lib/libpng16.a $(SP_INSTALL_PREFIX)/lib/libbz2.a
 	$(MAKE) -f $(MAKE_ROOT)freetype.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libharfbuzz.a: $(MAKE_ROOT)harfbuzz.mk $(PREFIX)/lib/libfreetype.a
+$(SP_INSTALL_PREFIX)/lib/libharfbuzz.a: $(MAKE_ROOT)harfbuzz.mk $(SP_INSTALL_PREFIX)/lib/libfreetype.a
 	$(MAKE) -f $(MAKE_ROOT)harfbuzz.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libsqlite3.a: $(MAKE_ROOT)sqlite.mk
+$(SP_INSTALL_PREFIX)/lib/libsqlite3.a: $(MAKE_ROOT)sqlite.mk
 	$(MAKE) -f $(MAKE_ROOT)sqlite.mk $(FORWARD_VARS)
 
 # Actually, use libuidna to mimic libidn2
-$(PREFIX)/lib/libidn2.a: $(MAKE_ROOT)uidna.mk $(PREFIX)/lib/libicuuc.a
+$(SP_INSTALL_PREFIX)/lib/libidn2.a: $(MAKE_ROOT)uidna.mk $(SP_INSTALL_PREFIX)/lib/libicuuc.a
 	$(MAKE) -f $(MAKE_ROOT)uidna.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libicuuc.a: $(MAKE_ROOT)icu.mk
+$(SP_INSTALL_PREFIX)/lib/libicuuc.a: $(MAKE_ROOT)icu.mk
 	$(MAKE) -f $(MAKE_ROOT)icu.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libcurl-openssl.a: $(MAKE_ROOT)curl.mk $(PREFIX)/lib/libssl.a $(PREFIX)/lib/libidn2.a
+$(SP_INSTALL_PREFIX)/lib/libcurl-openssl.a: $(MAKE_ROOT)curl.mk $(SP_INSTALL_PREFIX)/lib/libssl.a $(SP_INSTALL_PREFIX)/lib/libidn2.a
 	$(MAKE) -f $(MAKE_ROOT)curl.mk $(FORWARD_VARS) VARIANT=openssl
 
-$(PREFIX)/lib/libcurl-mbedtls.a: $(MAKE_ROOT)curl.mk $(PREFIX)/lib/libmbedtls.a $(PREFIX)/lib/libidn2.a
+$(SP_INSTALL_PREFIX)/lib/libcurl-mbedtls.a: $(MAKE_ROOT)curl.mk $(SP_INSTALL_PREFIX)/lib/libmbedtls.a $(SP_INSTALL_PREFIX)/lib/libidn2.a
 	$(MAKE) -f $(MAKE_ROOT)curl.mk $(FORWARD_VARS) VARIANT=mbedtls
 
-$(PREFIX)/lib/libcurl-gnutls.a: $(MAKE_ROOT)curl.mk $(PREFIX)/lib/libidn2.a
+$(SP_INSTALL_PREFIX)/lib/libcurl-gnutls.a: $(MAKE_ROOT)curl.mk $(SP_INSTALL_PREFIX)/lib/libidn2.a
 	$(MAKE) -f $(MAKE_ROOT)curl.mk $(FORWARD_VARS) VARIANT=gnutls
 
-$(PREFIX)/lib/libmbedtls.a: $(MAKE_ROOT)mbedtls.mk
+$(SP_INSTALL_PREFIX)/lib/libmbedtls.a: $(MAKE_ROOT)mbedtls.mk
 	$(MAKE) -f $(MAKE_ROOT)mbedtls.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libnghttp3.a: $(MAKE_ROOT)nghttp3.mk
+$(SP_INSTALL_PREFIX)/lib/libnghttp3.a: $(MAKE_ROOT)nghttp3.mk
 	$(MAKE) -f $(MAKE_ROOT)nghttp3.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libzip-openssl.a: $(MAKE_ROOT)libzip.mk $(PREFIX)/lib/libssl.a
+$(SP_INSTALL_PREFIX)/lib/libzip-openssl.a: $(MAKE_ROOT)libzip.mk $(SP_INSTALL_PREFIX)/lib/libssl.a
 	$(MAKE) -f $(MAKE_ROOT)libzip.mk $(FORWARD_VARS) VARIANT=openssl
 
-$(PREFIX)/lib/libzip-mbedtls.a: $(MAKE_ROOT)libzip.mk $(PREFIX)/lib/libmbedtls.a
+$(SP_INSTALL_PREFIX)/lib/libzip-mbedtls.a: $(MAKE_ROOT)libzip.mk $(SP_INSTALL_PREFIX)/lib/libmbedtls.a
 	$(MAKE) -f $(MAKE_ROOT)libzip.mk $(FORWARD_VARS) VARIANT=mbedtls
 
-$(PREFIX)/lib/libzip-gnutls.a: $(MAKE_ROOT)libzip.mk
+$(SP_INSTALL_PREFIX)/lib/libzip-gnutls.a: $(MAKE_ROOT)libzip.mk
 	$(MAKE) -f $(MAKE_ROOT)libzip.mk $(FORWARD_VARS) VARIANT=gnutls
 
-$(PREFIX)/lib/libz.a: $(MAKE_ROOT)zlib.mk
+$(SP_INSTALL_PREFIX)/lib/libz.a: $(MAKE_ROOT)zlib.mk
 	$(MAKE) -f $(MAKE_ROOT)zlib.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libssl.a: $(MAKE_ROOT)openssl.mk
+$(SP_INSTALL_PREFIX)/lib/libssl.a: $(MAKE_ROOT)openssl.mk
 	$(MAKE) -f $(MAKE_ROOT)openssl.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libgost.a: $(MAKE_ROOT)gost.mk $(PREFIX)/lib/libssl.a
+$(SP_INSTALL_PREFIX)/lib/libgost.a: $(MAKE_ROOT)gost.mk $(SP_INSTALL_PREFIX)/lib/libssl.a
 	$(MAKE) -f $(MAKE_ROOT)gost.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libdbus-1.a: $(MAKE_ROOT)dbus.mk
+$(SP_INSTALL_PREFIX)/lib/libdbus-1.a: $(MAKE_ROOT)dbus.mk
 	$(MAKE) -f $(MAKE_ROOT)dbus.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libxkbcommon.a: $(MAKE_ROOT)xkbcommon.mk $(PREFIX)/lib/libxcb.a
+$(SP_INSTALL_PREFIX)/lib/libxkbcommon.a: $(MAKE_ROOT)xkbcommon.mk $(SP_INSTALL_PREFIX)/lib/libxcb.a
 	$(MAKE) -f $(MAKE_ROOT)xkbcommon.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libxcb.a: $(MAKE_ROOT)xcb.mk
+$(SP_INSTALL_PREFIX)/lib/libxcb.a: $(MAKE_ROOT)xcb.mk
 	$(MAKE) -f $(MAKE_ROOT)xcb.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libxcb-keysyms.a: $(MAKE_ROOT)xcb-utils.mk $(PREFIX)/lib/libxkbcommon.a
+$(SP_INSTALL_PREFIX)/lib/libxcb-keysyms.a: $(MAKE_ROOT)xcb-utils.mk $(SP_INSTALL_PREFIX)/lib/libxkbcommon.a
 	$(MAKE) -f $(MAKE_ROOT)xcb-utils.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libffi.a: $(MAKE_ROOT)ffi.mk
+$(SP_INSTALL_PREFIX)/lib/libffi.a: $(MAKE_ROOT)ffi.mk
 	$(MAKE) -f $(MAKE_ROOT)ffi.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libexpat.a: $(MAKE_ROOT)expat.mk
+$(SP_INSTALL_PREFIX)/lib/libexpat.a: $(MAKE_ROOT)expat.mk
 	$(MAKE) -f $(MAKE_ROOT)expat.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libwayland-client.a: $(MAKE_ROOT)wayland.mk $(PREFIX)/lib/libxkbcommon.a $(PREFIX)/lib/libffi.a $(PREFIX)/lib/libexpat.a
+$(SP_INSTALL_PREFIX)/lib/libwayland-client.a: $(MAKE_ROOT)wayland.mk $(SP_INSTALL_PREFIX)/lib/libxkbcommon.a $(SP_INSTALL_PREFIX)/lib/libffi.a $(SP_INSTALL_PREFIX)/lib/libexpat.a
 	$(MAKE) -f $(MAKE_ROOT)wayland.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libvulkan-1.a: $(MAKE_ROOT)vulkan-loader.mk $(PREFIX)/include/vulkan/vulkan.h
+$(SP_INSTALL_PREFIX)/lib/libvulkan-1.a: $(MAKE_ROOT)vulkan-loader.mk $(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h
 	$(MAKE) -f $(MAKE_ROOT)vulkan-loader.mk $(FORWARD_VARS)
 
-$(PREFIX)/lib/libiwasm-release.a $(PREFIX)/lib/libiwasm-debug.a: $(MAKE_ROOT)wamr.mk $(PREFIX)/lib/libz.a
+$(SP_INSTALL_PREFIX)/lib/libiwasm-release.a $(SP_INSTALL_PREFIX)/lib/libiwasm-debug.a: $(MAKE_ROOT)wamr.mk $(SP_INSTALL_PREFIX)/lib/libz.a
 	$(MAKE) -f $(MAKE_ROOT)wamr.mk $(FORWARD_VARS)
 
-$(PREFIX)/include/vulkan/vulkan.h: $(MAKE_ROOT)vulkan-headers.mk
+$(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h: $(MAKE_ROOT)vulkan-headers.mk
 	$(MAKE) -f $(MAKE_ROOT)vulkan-headers.mk $(FORWARD_VARS)
 
-$(PREFIX)/include/spirv/unified1/spirv.h: $(MAKE_ROOT)spirv-headers.mk
+$(SP_INSTALL_PREFIX)/include/spirv/unified1/spirv.h: $(MAKE_ROOT)spirv-headers.mk
 	$(MAKE) -f $(MAKE_ROOT)spirv-headers.mk $(FORWARD_VARS)
 
-$(PREFIX)/bin/spirv-opt: $(MAKE_ROOT)spirv-tools.mk $(PREFIX)/include/spirv/unified1/spirv.h
+$(SP_INSTALL_PREFIX)/bin/spirv-opt: $(MAKE_ROOT)spirv-tools.mk $(SP_INSTALL_PREFIX)/include/spirv/unified1/spirv.h
 	$(MAKE) -f $(MAKE_ROOT)spirv-tools.mk $(FORWARD_VARS)
 
-$(PREFIX)/bin/glslangValidator: $(MAKE_ROOT)glslang.mk $(PREFIX)/bin/spirv-opt $(PREFIX)/include/vulkan/vulkan.h
+$(SP_INSTALL_PREFIX)/bin/glslangValidator: $(MAKE_ROOT)glslang.mk $(SP_INSTALL_PREFIX)/bin/spirv-opt $(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h
 	$(MAKE) -f $(MAKE_ROOT)glslang.mk $(FORWARD_VARS)
 
 .PHONY: all

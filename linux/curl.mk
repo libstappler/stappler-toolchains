@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -24,12 +25,12 @@ VARIANT ?= mbedtls
 
 LIBNAME = curl
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
-	LDFLAGS="-L$(PREFIX)/lib/$(TARGET)" \
-	LT_SYS_LIBRARY_PATH="-L$(PREFIX)/lib/$(TARGET)" \
+	LDFLAGS="-L$(SP_INSTALL_PREFIX)/lib/$(SP_TARGET)" \
+	LT_SYS_LIBRARY_PATH="-L$(SP_INSTALL_PREFIX)/lib/$(SP_TARGET)" \
 	--host=x86_64-linux-gnu \
 	--enable-optimize \
 	--enable-symbol-hiding \
@@ -107,7 +108,7 @@ all:
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install
-	mv -f $(PREFIX)/lib/libcurl.a $(PREFIX)/lib/libcurl-$(VARIANT).a
+	mv -f $(SP_INSTALL_PREFIX)/lib/libcurl.a $(SP_INSTALL_PREFIX)/lib/libcurl-$(VARIANT).a
 	rm -rf $(LIBNAME)
 
 .PHONY: all

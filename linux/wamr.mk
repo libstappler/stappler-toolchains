@@ -23,7 +23,7 @@
 
 LIBNAME = wasm-micro-runtime
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE_ARGS := \
 	$(CONFIGURE_CMAKE) \

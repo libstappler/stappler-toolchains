@@ -1,4 +1,5 @@
 # Copyright (c) 2023 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,26 +23,10 @@
 
 LIBNAME = openssl
 
-include configure.mk
-
-ifeq ($(ARCH),x86)
-ANDROID_ARCH := x86
-endif
-
-ifeq ($(ARCH),x86_64)
-ANDROID_ARCH := x86_64
-endif
-
-ifeq ($(ARCH),arm64-v8a)
-ANDROID_ARCH := arm64
-endif
-
-ifeq ($(ARCH),armeabi-v7a)
-ANDROID_ARCH := arm
-endif
+include ../common/configure.mk
 
 CONFIGURE := android-$(ANDROID_ARCH) \
-	--prefix=$(PREFIX) \
+	--prefix=$(SP_INSTALL_PREFIX) \
 	CC=$(CC) \
 	CXX=$(CXX) \
 	no-tests \
@@ -68,6 +53,6 @@ all:
 		make -j8; \
 		make install_sw
 	rm -rf $(LIBNAME)
-	sed -i -e 's/ -lssl/ -lssl -lpthread/g' $(PREFIX)/lib/pkgconfig/libssl.pc
+	sed -i -e 's/ -lssl/ -lssl -lpthread/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc
 
 .PHONY: all

@@ -1,4 +1,5 @@
 # Copyright (c) 2023 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,14 +23,14 @@
 
 LIBNAME = brotli
 
-include configure.mk
+include ../common/configure.mk
 
 all:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); cmake $(CONFIGURE_CMAKE) $(LIB_SRC_DIR)/$(LIBNAME)
 	cd $(LIBNAME); cmake  --build . --config Release --target install
-	sed -i -e 's/ -lbrotlidec/ -lbrotlidec -lbrotlicommon/g' $(PREFIX)/lib/pkgconfig/libbrotlidec.pc
-	sed -i -e 's/ -lbrotlienc/ -lbrotlienc -lbrotlicommon/g' $(PREFIX)/lib/pkgconfig/libbrotlienc.pc
+	sed -i -e 's/ -lbrotlidec/ -lbrotlidec -lbrotlicommon/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libbrotlidec.pc
+	sed -i -e 's/ -lbrotlienc/ -lbrotlienc -lbrotlicommon/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libbrotlienc.pc
 	rm -rf $(LIBNAME)
 
 .PHONY: all

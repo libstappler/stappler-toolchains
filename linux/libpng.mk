@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +23,7 @@
 
 LIBNAME = libpng
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
@@ -37,16 +38,16 @@ all:
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install
-	cp -f $(LIBNAME)/prefix/bin/libpng16-config $(PREFIX)/bin/libpng16-config
-	sed -i -e 's/libs="-lpng16"/libs="-lz -lpng16"/g' $(PREFIX)/bin/libpng16-config
-	sed -i -e 's/libdir=".*$$/libdir="lib"/g' $(PREFIX)/bin/libpng16-config
-	sed -i -e 's/includedir=".*$$/includedir="include"/g' $(PREFIX)/bin/libpng16-config
-	sed -i -e 's/I_opts=".*$$/I_opts=""/g' $(PREFIX)/bin/libpng16-config
-	sed -i -e 's/L_opts=".*$$/L_opts=""/g' $(PREFIX)/bin/libpng16-config
+	cp -f $(LIBNAME)/prefix/bin/libpng16-config $(SP_INSTALL_PREFIX)/bin/libpng16-config
+	sed -i -e 's/libs="-lpng16"/libs="-lz -lpng16"/g' $(SP_INSTALL_PREFIX)/bin/libpng16-config
+	sed -i -e 's/libdir=".*$$/libdir="lib"/g' $(SP_INSTALL_PREFIX)/bin/libpng16-config
+	sed -i -e 's/includedir=".*$$/includedir="include"/g' $(SP_INSTALL_PREFIX)/bin/libpng16-config
+	sed -i -e 's/I_opts=".*$$/I_opts=""/g' $(SP_INSTALL_PREFIX)/bin/libpng16-config
+	sed -i -e 's/L_opts=".*$$/L_opts=""/g' $(SP_INSTALL_PREFIX)/bin/libpng16-config
 	rm -rf $(LIBNAME)
-	cp -f $(PREFIX)/include/libpng16/* $(PREFIX)/include
-	cp -f $(PREFIX)/lib/pkgconfig/libpng16.pc $(PREFIX)/lib/pkgconfig/libpng.pc
-	rm -rf $(PREFIX)/include/libpng16
-	rm -rf $(PREFIX)/bin/png*
+	cp -f $(SP_INSTALL_PREFIX)/include/libpng16/* $(SP_INSTALL_PREFIX)/include
+	cp -f $(SP_INSTALL_PREFIX)/lib/pkgconfig/libpng16.pc $(SP_INSTALL_PREFIX)/lib/pkgconfig/libpng.pc
+	rm -rf $(SP_INSTALL_PREFIX)/include/libpng16
+	rm -rf $(SP_INSTALL_PREFIX)/bin/png*
 
 .PHONY: all

@@ -22,14 +22,14 @@
 
 LIBNAME = dbus
 
-include configure.mk
+include ../common/configure.mk
 
 all:
 	rm -rf $(LIBNAME)
 	mkdir -p $(LIBNAME)
 	cd $(LIB_SRC_DIR)/$(LIBNAME); meson setup ../../linux/$(LIBNAME) \
-		-Dprefix=$(PREFIX) \
-		-Dlibdir=$(PREFIX)/lib \
+		-Dprefix=$(SP_INSTALL_PREFIX) \
+		-Dlibdir=$(SP_INSTALL_PREFIX)/lib \
 		-Druntime_dir=/run \
 		-Dbindir=$(abspath $(LIBNAME)/bindir) \
 		-Ddatadir=$(abspath $(LIBNAME)/datadir) \
@@ -43,4 +43,4 @@ all:
 	cd $(LIBNAME); meson compile
 	cd $(LIBNAME); meson install
 	rm -rf $(LIBNAME)
-	rm -rf $(PREFIX)/var
+	rm -rf $(SP_INSTALL_PREFIX)/var

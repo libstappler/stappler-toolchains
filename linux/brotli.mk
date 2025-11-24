@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 # 
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,16 +23,16 @@
 
 LIBNAME = brotli
 
-include configure.mk
+include ../common/configure.mk
 
 all:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); cmake $(CONFIGURE_CMAKE) $(LIB_SRC_DIR)/$(LIBNAME)
 	cd $(LIBNAME); cmake  --build . --config Release --target install
-	if [ -d "$(PREFIX)/lib64" ]; then cp -rf $(PREFIX)/lib64/* $(PREFIX)/lib/; fi
-	if [ -d "$(PREFIX)/lib64" ]; then rm -rf $(PREFIX)/lib64; fi
-	sed -i -e 's/ -lbrotlidec/ -lbrotlidec -lbrotlicommon/g' $(PREFIX)/lib/pkgconfig/libbrotlidec.pc
-	sed -i -e 's/ -lbrotlienc/ -lbrotlienc -lbrotlicommon/g' $(PREFIX)/lib/pkgconfig/libbrotlienc.pc
+	if [ -d "$(SP_INSTALL_PREFIX)/lib64" ]; then cp -rf $(SP_INSTALL_PREFIX)/lib64/* $(SP_INSTALL_PREFIX)/lib/; fi
+	if [ -d "$(SP_INSTALL_PREFIX)/lib64" ]; then rm -rf $(SP_INSTALL_PREFIX)/lib64; fi
+	sed -i -e 's/ -lbrotlidec/ -lbrotlidec -lbrotlicommon/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libbrotlidec.pc
+	sed -i -e 's/ -lbrotlienc/ -lbrotlienc -lbrotlicommon/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libbrotlienc.pc
 	rm -rf $(LIBNAME)
 
 .PHONY: all

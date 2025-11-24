@@ -1,4 +1,5 @@
 # Copyright (c) 2023 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,12 +23,11 @@
 
 LIBNAME = libuidna
 
-include configure.mk
+include ../common/configure.mk
 
-CONFIGURE := OUTDIR=$(abspath $(LIBNAME)) LIBNAME=libidn2 PREFIX=$(PREFIX) CC=$(CC) CXX=$(CXX) CFLAGS= CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) WITHOUT_IDN=1
+CONFIGURE := OUTDIR=$(abspath $(LIBNAME)) LIBNAME=libidn2 PREFIX=$(SP_INSTALL_PREFIX) CC=$(CC) CXX=$(CXX) CFLAGS= CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) WITHOUT_IDN=1
 
 all:
-	@mkdir -p $(PREFIX)/lib $(PREFIX)/include
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(MAKE) -C $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE) install-static install-pc

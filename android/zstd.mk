@@ -22,7 +22,7 @@
 
 LIBNAME = zstd
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
@@ -35,7 +35,7 @@ all:
 		cmake $(LIB_SRC_DIR)/$(LIBNAME)/build/cmake $(CONFIGURE);
 	cd $(LIBNAME); cmake --build .
 	cd $(LIBNAME); cmake --install .
-	rm -f $(PREFIX)/lib/libzstd.so $(PREFIX)/lib/libzstd.so.*
+	rm -f $(SP_INSTALL_PREFIX)/lib/libzstd.so $(SP_INSTALL_PREFIX)/lib/libzstd.so.*
 	rm -rf $(LIBNAME)
 
 .PHONY: all

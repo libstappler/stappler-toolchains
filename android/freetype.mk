@@ -22,7 +22,7 @@
 
 LIBNAME = freetype
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
@@ -42,7 +42,7 @@ all:
 		make -j8; \
 		make install
 	rm -rf $(LIBNAME)
-	cp -rf $(PREFIX)/include/freetype2/* $(PREFIX)/include
-	rm -rf $(PREFIX)/include/freetype2
+	cp -rf $(SP_INSTALL_PREFIX)/include/freetype2/* $(SP_INSTALL_PREFIX)/include
+	rm -rf $(SP_INSTALL_PREFIX)/include/freetype2
 
 .PHONY: all

@@ -1,4 +1,5 @@
 # Copyright (c) 2023-2024 Stappler LLC <admin@stappler.dev>
+# Copyright (c) 2025 Stappler Team <admin@stappler.org>
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -24,7 +25,7 @@ VARIANT ?= mbedtls
 
 LIBNAME = libzip
 
-include configure.mk
+include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
@@ -36,12 +37,12 @@ CONFIGURE := \
 	-DBUILD_REGRESS=OFF \
 	-DBUILD_EXAMPLES=OFF \
 	-DBUILD_DOC=OFF \
-	-DZLIB_LIBRARY="$(PREFIX)/lib/libz.a" \
-	-DZLIB_INCLUDE_DIR="$(PREFIX)/include"
+	-DZLIB_LIBRARY="$(SP_INSTALL_PREFIX)/lib/libz.a" \
+	-DZLIB_INCLUDE_DIR="$(SP_INSTALL_PREFIX)/include"
 
 ifeq ($(VARIANT),mbedtls)
 CONFIGURE += \
-	-DMbedTLS_LIBRARY="$(PREFIX)/lib/libmbedcrypto.a" -DMbedTLS_INCLUDE_DIR=$(PREFIX)/include \
+	-DMbedTLS_LIBRARY="$(SP_INSTALL_PREFIX)/lib/libmbedcrypto.a" -DMbedTLS_INCLUDE_DIR=$(SP_INSTALL_PREFIX)/include \
 	-DENABLE_GNUTLS=OFF \
 	-DENABLE_COMMONCRYPTO=OFF \
 	-DENABLE_OPENSSL=OFF
@@ -53,8 +54,8 @@ CONFIGURE += \
 	-DENABLE_GNUTLS=OFF \
 	-DENABLE_COMMONCRYPTO=OFF \
 	-DENABLE_OPENSSL=ON \
-	-DOPENSSL_ROOT_DIR=$(PREFIX) \
-	-DOpenSSL_LIBRARY=$(PREFIX)/lib/libcrypto.a -DOpenSSL_INCLUDE_DIR=$(PREFIX)/include
+	-DOPENSSL_ROOT_DIR=$(SP_INSTALL_PREFIX) \
+	-DOpenSSL_LIBRARY=$(SP_INSTALL_PREFIX)/lib/libcrypto.a -DOpenSSL_INCLUDE_DIR=$(SP_INSTALL_PREFIX)/include
 endif
 
 ifeq ($(VARIANT),gnutls)
@@ -71,9 +72,9 @@ all:
 	cd $(LIBNAME); \
 		cmake $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE); \
 		make; make install
-	if [ -d "$(PREFIX)/lib64" ]; then cp -rf $(PREFIX)/lib64/* $(PREFIX)/lib/; fi
-	if [ -d "$(PREFIX)/lib64" ]; then rm -rf $(PREFIX)/lib64; fi
-	mv -f $(PREFIX)/lib/libzip.a $(PREFIX)/lib/libzip-$(VARIANT).a
+	if [ -d "$(SP_INSTALL_PREFIX)/lib64" ]; then cp -rf $(SP_INSTALL_PREFIX)/lib64/* $(SP_INSTALL_PREFIX)/lib/; fi
+	if [ -d "$(SP_INSTALL_PREFIX)/lib64" ]; then rm -rf $(SP_INSTALL_PREFIX)/lib64; fi
+	mv -f $(SP_INSTALL_PREFIX)/lib/libzip.a $(SP_INSTALL_PREFIX)/lib/libzip-$(VARIANT).a
 	rm -rf $(LIBNAME)
 
 .PHONY: all
