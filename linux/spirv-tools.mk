@@ -24,13 +24,19 @@ LIBNAME = spirv-tools
 
 include ../common/configure.mk
 
+ifdef SP_NATIVE
+SPIRV_EXTRA_LINKER_FLAGS :=
+else
+SPIRV_EXTRA_LINKER_FLAGS := -static -lc++ -lc++abi
+endif
+
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
-	-DSPIRV-Headers_SOURCE_DIR=$(PREFIX) \
-	-DCMAKE_INSTALL_BINDIR=$(PREFIX)/bin \
-	-DCMAKE_C_FLAGS_INIT="-I$(PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_CXX_FLAGS_INIT="-I$(PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_EXE_LINKER_FLAGS="-static -lc++ -lc++abi  -Wl,--gc-sections"
+	-DSPIRV-Headers_SOURCE_DIR=$(SP_INSTALL_PREFIX) \
+	-DCMAKE_INSTALL_BINDIR=$(SP_INSTALL_PREFIX)/bin \
+	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_EXE_LINKER_FLAGS="$(SPIRV_EXTRA_LINKER_FLAGS) -Wl,--gc-sections"
 
 all:
 	@rm -rf $(LIBNAME)

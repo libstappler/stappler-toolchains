@@ -24,18 +24,24 @@ LIBNAME = glslang
 
 include ../common/configure.mk
 
+ifdef SP_NATIVE
+SPIRV_EXTRA_LINKER_FLAGS :=
+else
+SPIRV_EXTRA_LINKER_FLAGS := -static -lc++ -lc++abi
+endif
+
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
-	-DCMAKE_INSTALL_BINDIR=$(PREFIX)/bin \
+	-DCMAKE_INSTALL_BINDIR=$(SP_INSTALL_PREFIX)/bin \
 	-DGLSLANG_TESTS=Off \
 	-DGLSLANG_ENABLE_INSTALL=Off \
 	-DENABLE_HLSL=Off \
 	-DENABLE_OPT=On \
 	-DALLOW_EXTERNAL_SPIRV_TOOLS=On \
 	-DGLSLANG_ENABLE_INSTALL=On \
-	-DCMAKE_C_FLAGS_INIT="-I$(PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_CXX_FLAGS_INIT="-I$(PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_EXE_LINKER_FLAGS="-static -lc++ -lc++abi  -Wl,--gc-sections"
+	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_EXE_LINKER_FLAGS="$(SPIRV_EXTRA_LINKER_FLAGS) -Wl,--gc-sections"
 
 all:
 	@rm -rf $(LIBNAME)
@@ -44,5 +50,5 @@ all:
 		cmake $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE); \
 		cmake --build . ; \
 		cmake --install .
-	cd $(PREFIX)/bin; ln -s -f glslang glslangValidator
+	cd $(SP_INSTALL_PREFIX)/bin; ln -s -f glslang glslangValidator
 	rm -rf $(LIBNAME)

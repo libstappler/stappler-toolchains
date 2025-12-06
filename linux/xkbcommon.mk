@@ -28,8 +28,8 @@ all:
 	rm -rf $(LIBNAME)
 	mkdir -p $(LIBNAME)
 	cd $(LIB_SRC_DIR)/$(LIBNAME); meson setup ../../linux/$(LIBNAME) \
-		-Dprefix=$(PREFIX) \
-		-Dlibdir=$(PREFIX)/lib \
+		-Dprefix=$(SP_INSTALL_PREFIX) \
+		-Dlibdir=$(SP_INSTALL_PREFIX)/lib \
 		-Denable-tools=false \
 		-Denable-x11=true \
 		-Denable-wayland=true \

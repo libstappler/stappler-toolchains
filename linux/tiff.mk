@@ -27,14 +27,14 @@ include ../common/configure.mk
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
 	-DBUILD_SHARED_LIBS=OFF \
-	-Dprefix=$(PREFIX) \
+	-Dprefix=$(SP_INSTALL_PREFIX) \
 	-Dtiff-static=ON \
 	-Dtiff-tools=OFF \
 	-Dtiff-tests=OFF \
 	-Dtiff-contrib=OFF \
 	-Dtiff-docs=OFF \
-	-DZLIB_LIBRARY="$(PREFIX)/lib/libz.a" \
-	-DZLIB_INCLUDE_DIR="$(PREFIX)/include"
+	-DZLIB_LIBRARY="$(SP_INSTALL_PREFIX)/lib/libz.a" \
+	-DZLIB_INCLUDE_DIR="$(SP_INSTALL_PREFIX)/include"
 
 all:
 	@rm -rf $(LIBNAME)

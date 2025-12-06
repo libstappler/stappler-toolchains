@@ -30,16 +30,17 @@ CONFIGURE := \
 	--disable-tests \
 	--disable-samples \
 	--with-data-packaging=static \
-
+  --bindir=$(SP_INSTALL_PREFIX)/bin \
+  --sbindir=$(SP_INSTALL_PREFIX)/bin
 
 ifeq ($(ARCH),e2k)
 CONFIGURE += -with-cross-build=/
 else
 ifndef SP_NATIVE
 CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -static -lc++ -lc++abi"
+LIB_REPLACE := sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
 endif
 endif
-
 
 all:
 	rm -rf $(LIBNAME)
@@ -49,8 +50,7 @@ all:
 		make -j8; \
 		make install
 
-	sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
+	$(LIB_REPLACE)
 	rm -rf $(LIBNAME)
-	rm -rf $(SP_INSTALL_PREFIX)/sbin
 
 .PHONY: all

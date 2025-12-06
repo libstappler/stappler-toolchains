@@ -32,10 +32,10 @@ CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
 	--disable-dependency-tracking
 
-$(PREFIX)/lib/pkgconfig/xcb-proto.pc: $(lastword $(MAKEFILE_LIST))
+$(SP_INSTALL_PREFIX)/lib/pkgconfig/xcb-proto.pc: $(lastword $(MAKEFILE_LIST))
 
 
-$(PREFIX)/include/X11/Xatom.h: $(lastword $(MAKEFILE_LIST))
+$(SP_INSTALL_PREFIX)/include/X11/Xatom.h: $(lastword $(MAKEFILE_LIST))
 	@mkdir -p $(LIBNAME)
 	@rm -rf $(LIBRAME_XORGPROTO)
 	@mkdir -p $(LIBRAME_XORGPROTO)
@@ -45,7 +45,7 @@ $(PREFIX)/include/X11/Xatom.h: $(lastword $(MAKEFILE_LIST))
 		make install
 	@rm -rf $(LIBRAME_XORGPROTO)
 
-$(PREFIX)/lib/libXau.a: $(PREFIX)/include/X11/Xatom.h $(PREFIX)/lib/pkgconfig/xcb-proto.pc $(lastword $(MAKEFILE_LIST))
+$(SP_INSTALL_PREFIX)/lib/libXau.a: $(SP_INSTALL_PREFIX)/include/X11/Xatom.h $(SP_INSTALL_PREFIX)/lib/pkgconfig/xcb-proto.pc $(lastword $(MAKEFILE_LIST))
 	@mkdir -p $(LIBNAME)
 	@rm -rf $(LIBRAME_XAU)
 	@mkdir -p $(LIBRAME_XAU)
@@ -55,7 +55,7 @@ $(PREFIX)/lib/libXau.a: $(PREFIX)/include/X11/Xatom.h $(PREFIX)/lib/pkgconfig/xc
 		make install
 	@rm -rf $(LIBRAME_XAU)
 
-all: $(PREFIX)/include/X11 $(PREFIX)/lib/pkgconfig/xcb-proto.pc $(PREFIX)/lib/libXau.a $(lastword $(MAKEFILE_LIST))
+all: $(SP_INSTALL_PREFIX)/include/X11 $(SP_INSTALL_PREFIX)/lib/pkgconfig/xcb-proto.pc $(SP_INSTALL_PREFIX)/lib/libXau.a $(lastword $(MAKEFILE_LIST))
 	@rm -rf $(LIBNAME)
 	@mkdir -p $(LIBNAME)
 
@@ -66,13 +66,13 @@ all: $(PREFIX)/include/X11 $(PREFIX)/lib/pkgconfig/xcb-proto.pc $(PREFIX)/lib/li
 		make -j8; \
 		make install
 	@rm -rf $(LIBNAME)/xcbproto
-	cp $(LIBNAME)/prefix/share/pkgconfig/* $(PREFIX)/lib/pkgconfig
+	cp $(LIBNAME)/prefix/share/pkgconfig/* $(SP_INSTALL_PREFIX)/lib/pkgconfig
 
 	cd $(LIBNAME); \
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install
-	sed -i -e 's/ -lxcb/ -lxcb -lXau/g' $(PREFIX)/lib/pkgconfig/xcb.pc
+	sed -i -e 's/ -lxcb/ -lxcb -lXau/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/xcb.pc
 
 	@mkdir -p $(LIBNAME)/errors
 	cd $(LIBNAME)/errors; \
@@ -80,6 +80,6 @@ all: $(PREFIX)/include/X11 $(PREFIX)/lib/pkgconfig/xcb-proto.pc $(PREFIX)/lib/li
 		make -j8; \
 		make install
 	@rm -rf $(LIBNAME)
-	rm -rf $(PREFIX)/local
+	rm -rf $(SP_INSTALL_PREFIX)/local
 
 .PHONY: all

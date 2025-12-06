@@ -26,9 +26,9 @@ LIBNAME = zlib
 include ../common/configure.mk
 
 CONFIGURE := \
-	--prefix=$(PREFIX) \
-	--includedir=$(PREFIX)/include \
-	--libdir=$(PREFIX)/lib \
+	--prefix=$(SP_INSTALL_PREFIX) \
+	--includedir=$(SP_INSTALL_PREFIX)/include \
+	--libdir=$(SP_INSTALL_PREFIX)/lib \
 	--static --const
 
 all:
@@ -37,8 +37,8 @@ all:
 		CC=$(CC) CXX=$(CXX) \
 		CFLAGS="$(OPT)" \
 		CPP="$(CC) -E" \
-		CPPFLAGS="-I$(PREFIX)/include" \
-		LDFLAGS="-L$(PREFIX)/lib" \
+		CPPFLAGS="-I$(SP_INSTALL_PREFIX)/include" \
+		LDFLAGS="-L$(SP_INSTALL_PREFIX)/lib" \
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \
 		make -j8; \
 		make install

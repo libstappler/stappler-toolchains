@@ -28,13 +28,13 @@ all:
 	rm -rf $(LIBNAME)
 	mkdir -p $(LIBNAME)
 	cd $(LIB_SRC_DIR)/$(LIBNAME); meson setup ../../linux/$(LIBNAME) \
-		-Dprefix=$(PREFIX) \
-		-Dlibdir=$(PREFIX)/lib \
+		-Dprefix=$(SP_INSTALL_PREFIX) \
+		-Dlibdir=$(SP_INSTALL_PREFIX)/lib \
 		-Dtests=false \
 		-Ddocumentation=false \
 		-Ddtd_validation=false \
 		-Ddefault_library=static
 	cd $(LIBNAME); meson compile
 	cd $(LIBNAME); meson install
-	rm $(PREFIX)/bin/wayland-scanner
+	rm $(SP_INSTALL_PREFIX)/bin/wayland-scanner
 	rm -rf $(LIBNAME)

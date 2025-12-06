@@ -25,11 +25,31 @@ LIBNAME = libuidna
 
 include ../common/configure.mk
 
-CONFIGURE := OUTDIR=$(abspath $(LIBNAME)) LIBNAME=libidn2 PREFIX=$(abspath $(PREFIX)) CC=$(CC) CXX=$(CXX) CFLAGS= CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) UIDNA_LIBCXX=c++
+ifdef SP_NATIVE
+
+CONFIGURE := \
+	OUTDIR=$(abspath $(LIBNAME)) \
+	LIBNAME=libidn2 \
+	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
+	CC=$(CC) \
+	CXX=$(CXX) \
+	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR)
+
+else
+
+CONFIGURE := \
+	OUTDIR=$(abspath $(LIBNAME)) \
+	LIBNAME=libidn2 \
+	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
+	CC=$(CC) \
+	CXX=$(CXX) \
+	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) UIDNA_LIBCXX=c++
+
+endif
 
 all:
 	@rm -rf $(LIBNAME)
-	@mkdir -p $(PREFIX)/lib $(PREFIX)/include
+	@mkdir -p $(SP_INSTALL_PREFIX)/lib $(SP_INSTALL_PREFIX)/include
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(MAKE) -C $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE) install-static install-include install-pc

@@ -96,7 +96,7 @@ else
 CC := $(NDKPATH)/$(NDKP)-clang
 CXX := $(NDKPATH)/$(NDKP)-clang++
 AR := $(NDKPATH)/llvm-ar
-OPT := -Oz -fPIC -DPIC
+OPT := -Oz -fPIC -DPIC -ffunction-sections -fdata-sections
 
 # SP_TOOLCHAIN_PREFIX ?= $(abspath $(MAKE_ROOT)../$(SP_TARGET))
 SP_INSTALL_PREFIX ?= $(abspath $(MAKE_ROOT)../$(SP_TARGET))

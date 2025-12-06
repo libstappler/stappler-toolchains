@@ -32,7 +32,7 @@ OPENSSL_TARGET := linux-aarch64
 endif
 
 CONFIGURE := $(OPENSSL_TARGET) \
-	--prefix=$(PREFIX) \
+	--prefix=$(SP_INSTALL_PREFIX) \
 	CC=$(CC) \
 	CXX=$(CXX) \
 	no-tests \
@@ -61,8 +61,8 @@ all:
 		make -j8; \
 		make install_sw
 	rm -rf $(LIBNAME)
-	rm -rf $(PREFIX)/bin/c_rehash
-	sed -i -e 's/ -lssl/ -lssl -lpthread/g' $(PREFIX)/lib/pkgconfig/libssl.pc
+	rm -rf $(SP_INSTALL_PREFIX)/bin/c_rehash
+	sed -i -e 's/ -lssl/ -lssl -lpthread/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc
 else
 all:
 	@mkdir -p $(LIBNAME)
@@ -71,15 +71,15 @@ all:
 		make -j8; \
 		make install_sw
 	rm -rf $(LIBNAME)
-	mv -f $(PREFIX)/lib64/libssl.a $(PREFIX)/lib/libssl.a 
-	mv -f $(PREFIX)/lib64/libcrypto.a $(PREFIX)/lib/libcrypto.a 
-	mv -f $(PREFIX)/lib64/pkgconfig/libssl.pc $(PREFIX)/lib/pkgconfig/libssl.pc
-	mv -f $(PREFIX)/lib64/pkgconfig/libcrypto.pc $(PREFIX)/lib/pkgconfig/libcrypto.pc
-	rm -rf $(PREFIX)/lib64 $(PREFIX)/bin/c_rehash
-	sed -i -e 's/ -lssl/ -lgost -lssl -lpthread/g' $(PREFIX)/lib/pkgconfig/libssl.pc
-	cp $(PREFIX)/lib/pkgconfig/libssl.pc $(PREFIX)/lib/pkgconfig/openssl.pc
-	sed -i -e 's/ -lssl/ -lssl -lcrypto/g' $(PREFIX)/lib/pkgconfig/openssl.pc
-	sed -i -e 's/{exec_prefix}\/lib64/{exec_prefix}\/lib/g' $(PREFIX)/lib/pkgconfig/libssl.pc
+	mv -f $(SP_INSTALL_PREFIX)/lib64/libssl.a $(SP_INSTALL_PREFIX)/lib/libssl.a 
+	mv -f $(SP_INSTALL_PREFIX)/lib64/libcrypto.a $(SP_INSTALL_PREFIX)/lib/libcrypto.a 
+	mv -f $(SP_INSTALL_PREFIX)/lib64/pkgconfig/libssl.pc $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc
+	mv -f $(SP_INSTALL_PREFIX)/lib64/pkgconfig/libcrypto.pc $(SP_INSTALL_PREFIX)/lib/pkgconfig/libcrypto.pc
+	rm -rf $(SP_INSTALL_PREFIX)/lib64 $(SP_INSTALL_PREFIX)/bin/c_rehash
+	sed -i -e 's/ -lssl/ -lgost -lssl -lpthread/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc
+	cp $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc $(SP_INSTALL_PREFIX)/lib/pkgconfig/openssl.pc
+	sed -i -e 's/ -lssl/ -lssl -lcrypto/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/openssl.pc
+	sed -i -e 's/{exec_prefix}\/lib64/{exec_prefix}\/lib/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libssl.pc
 endif
 
 .PHONY: all

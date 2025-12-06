@@ -32,6 +32,7 @@ MKDIR = mkdir -p
 OPT := -O3 -fPIC -DPIC
 
 LIBS := \
+	libz.a \
 	libbz2.a \
 	liblzma.a \
 	libzstd.a \
@@ -55,15 +56,17 @@ LIBS := \
 	libcurl-mbedtls.a \
 	libzip-mbedtls.a \
 	libiwasm-release.a \
-	libiwasm-debug.a \
-	libdbus-1.a \
-	libxcb.a \
-	libxkbcommon.a \
-	libxcb-keysyms.a \
-	libffi.a \
-	libexpat.a \
-	libwayland-client.a \
-	libvulkan-1.a
+	libiwasm-debug.a
+
+#
+#	libdbus-1.a \
+#	libxcb.a \
+#	libxkbcommon.a \
+#	libxcb-keysyms.a \
+#	libffi.a \
+#	libexpat.a \
+#	libwayland-client.a \
+#	libvulkan-1.a
 
 BINS := \
 	spirv-opt \
