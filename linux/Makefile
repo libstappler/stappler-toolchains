@@ -29,7 +29,7 @@ MAKE_ROOT := $(dir $(MAKE_FILE))
 
 MKDIR = mkdir -p
 
-OPT := -O3 -fPIC -DPIC
+SP_OPT := -O3 -fPIC -DPIC
 
 LIBS := \
 	libz.a \
@@ -55,6 +55,10 @@ LIBS := \
 	libzip-openssl.a \
 	libcurl-mbedtls.a \
 	libzip-mbedtls.a \
+	libiwasm-release.a \
+	libiwasm-debug.a
+
+WASM_LIBS := \
 	libiwasm-release.a \
 	libiwasm-debug.a
 
@@ -106,9 +110,9 @@ ifeq ($(ARCH),native)
 
 SP_INSTALL_PREFIX ?= $(realpath ../native)
 
-CC := gcc
-CXX := g++
-AR := ar
+SP_CC := gcc
+SP_CXX := g++
+SP_AR := ar
 
 ARCH := $(shell uname -m)
 SP_TARGET := $(ARCH)-unknown-linux
@@ -120,13 +124,18 @@ SP_TOOLCHAIN_PREFIX ?= $(realpath ../$(SP_TARGET))
 SP_INSTALL_PREFIX ?= $(realpath ../$(SP_TARGET))
 
 ifeq ($(ARCH),e2k)
-CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-gcc)
-CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-g++)
-AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-ar)
+SP_CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-gcc)
+SP_CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-g++)
+SP_AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-ar)
+
+LIBS := $(filter-out $(WASM_LIBS),$(LIBS))
+
+SP_IS_NATIVE := 1
+
 else
-CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/cc)
-CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/c++)
-AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/ar)
+SP_CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/cc)
+SP_CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/c++)
+SP_AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/ar)
 endif
 
 endif # ($(ARCH),native)
@@ -138,10 +147,10 @@ FORWARD_VARS := \
 	ARCH=$(ARCH) \
 	SP_INSTALL_PREFIX=$(SP_INSTALL_PREFIX) \
 	SP_TARGET=$(SP_TARGET) \
-	CC=$(CC) \
-	CXX=$(CXX) \
-	AR=$(AR) \
-	OPT="$(OPT)" \
+	SP_CC=$(SP_CC) \
+	SP_CXX=$(SP_CXX) \
+	SP_AR=$(SP_AR) \
+	SP_OPT="$(SP_OPT)" \
 	LIB_SRC_DIR=$(LIB_SRC_DIR) \
 	MAKE_ROOT=$(MAKE_ROOT)
 

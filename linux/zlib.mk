@@ -34,9 +34,10 @@ CONFIGURE := \
 all:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
-		CC=$(CC) CXX=$(CXX) \
-		CFLAGS="$(OPT)" \
-		CPP="$(CC) -E" \
+		CC=$(SP_CC) CXX=$(SP_CXX) \
+		CFLAGS="$(SP_OPT)" \
+		CPP="$(SP_CC) -E" \
+		AR="$(SP_AR)" \
 		CPPFLAGS="-I$(SP_INSTALL_PREFIX)/include" \
 		LDFLAGS="-L$(SP_INSTALL_PREFIX)/lib" \
 		$(LIB_SRC_DIR)/$(LIBNAME)/configure $(CONFIGURE); \

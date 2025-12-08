@@ -28,8 +28,8 @@ include ../common/configure.mk
 all:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
-		$(CC) $(OPT) -c -o sqlite3.o $(LIB_SRC_DIR)/$(LIBNAME)/sqlite3.c; \
-		$(AR) rcs libsqlite3.a sqlite3.o
+		$(SP_CC) $(SP_OPT) -c -o sqlite3.o $(LIB_SRC_DIR)/$(LIBNAME)/sqlite3.c; \
+		$(SP_AR) rcs libsqlite3.a sqlite3.o
 	mv -f $(LIBNAME)/libsqlite3.a $(SP_INSTALL_PREFIX)/lib/
 	rm -rf $(LIBNAME)
 	cp -f $(LIB_SRC_DIR)/$(LIBNAME)/*.h $(SP_INSTALL_PREFIX)/include/

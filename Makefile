@@ -61,18 +61,20 @@ LIBS = \
 	spirv-tools \
 	vulkan-loader \
 	icu4c \
-	dbus \
-	libxcb \
-	xcb-proto \
-	libXau \
-	xorgproto \
-	xkbcommon \
-	xcb-util-keysyms \
-	xcb-util-errors \
-	xcb-util-cursor \
-	wayland \
 	ffi \
 	expat
+
+# Extra Linux deps
+#	dbus \
+#	libxcb \
+#	xcb-proto \
+#	libXau \
+#	xorgproto \
+#	xkbcommon \
+#	xcb-util-keysyms \
+#	xcb-util-errors \
+#	xcb-util-cursor \
+#	wayland \
 
 UNAME := $(shell uname -a)
 

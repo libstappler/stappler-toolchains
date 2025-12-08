@@ -12,4 +12,5 @@ For usage within toolchain, it's precompiled on oldest available linux version:
 
 ## Usage
 
-Precompiled files should be embedded within aplication with stappler_dsoffi module. In most cases, it will be set up automatically when you use stappler::Dso utility.
+Precompiled files should be embedded within aplication with stappler_abi module.
+In most cases, it will be set up automatically when you use stappler::Dso utility.

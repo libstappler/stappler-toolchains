@@ -39,8 +39,8 @@ CONFIGURE := \
 	-DENABLE_OPT=On \
 	-DALLOW_EXTERNAL_SPIRV_TOOLS=On \
 	-DGLSLANG_ENABLE_INSTALL=On \
-	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(SP_OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(SP_OPT) -ffunction-sections -fdata-sections" \
 	-DCMAKE_EXE_LINKER_FLAGS="$(SPIRV_EXTRA_LINKER_FLAGS) -Wl,--gc-sections"
 
 all:

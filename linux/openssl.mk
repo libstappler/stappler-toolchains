@@ -33,8 +33,9 @@ endif
 
 CONFIGURE := $(OPENSSL_TARGET) \
 	--prefix=$(SP_INSTALL_PREFIX) \
-	CC=$(CC) \
-	CXX=$(CXX) \
+	CC=$(SP_CC) \
+	CXX=$(SP_CXX) \
+	AR=$(SP_AR) \
 	no-tests \
 	no-module \
 	no-legacy \

@@ -31,9 +31,9 @@ CONFIGURE := \
 	OUTDIR=$(abspath $(LIBNAME)) \
 	LIBNAME=libidn2 \
 	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
-	CC=$(CC) \
-	CXX=$(CXX) \
-	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR)
+	CC=$(SP_CC) \
+	CXX=$(SP_CXX) \
+	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR)
 
 else
 
@@ -41,9 +41,9 @@ CONFIGURE := \
 	OUTDIR=$(abspath $(LIBNAME)) \
 	LIBNAME=libidn2 \
 	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
-	CC=$(CC) \
-	CXX=$(CXX) \
-	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(OPT)" AR=$(AR) UIDNA_LIBCXX=c++
+	CC=$(SP_CC) \
+	CXX=$(SP_CXX) \
+	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR) UIDNA_LIBCXX=c++
 
 endif
 

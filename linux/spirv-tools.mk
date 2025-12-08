@@ -34,9 +34,10 @@ CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
 	-DSPIRV-Headers_SOURCE_DIR=$(SP_INSTALL_PREFIX) \
 	-DCMAKE_INSTALL_BINDIR=$(SP_INSTALL_PREFIX)/bin \
-	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(OPT) -ffunction-sections -fdata-sections" \
-	-DCMAKE_EXE_LINKER_FLAGS="$(SPIRV_EXTRA_LINKER_FLAGS) -Wl,--gc-sections"
+	-DCMAKE_C_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(SP_OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_CXX_FLAGS_INIT="-I$(SP_INSTALL_PREFIX)/include $(SP_OPT) -ffunction-sections -fdata-sections" \
+	-DCMAKE_EXE_LINKER_FLAGS="$(SPIRV_EXTRA_LINKER_FLAGS) -Wl,--gc-sections" \
+	-DSPIRV_WERROR=Off
 
 all:
 	@rm -rf $(LIBNAME)

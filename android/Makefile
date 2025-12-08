@@ -93,10 +93,10 @@ armeabi-v7a:
 
 else
 
-CC := $(NDKPATH)/$(NDKP)-clang
-CXX := $(NDKPATH)/$(NDKP)-clang++
-AR := $(NDKPATH)/llvm-ar
-OPT := -Oz -fPIC -DPIC -ffunction-sections -fdata-sections
+SP_CC := $(NDKPATH)/$(NDKP)-clang
+SP_CXX := $(NDKPATH)/$(NDKP)-clang++
+SP_AR := $(NDKPATH)/llvm-ar
+SP_OPT := -Oz -fPIC -DPIC -ffunction-sections -fdata-sections
 
 # SP_TOOLCHAIN_PREFIX ?= $(abspath $(MAKE_ROOT)../$(SP_TARGET))
 SP_INSTALL_PREFIX ?= $(abspath $(MAKE_ROOT)../$(SP_TARGET))
@@ -113,10 +113,10 @@ FORWARD_VARS := \
 	ANDROID_PLATFORM_LEVEL=$(ANDROID_PLATFORM_LEVEL) \
 	SP_TARGET=$(SP_TARGET) \
 	SP_INSTALL_PREFIX=$(SP_INSTALL_PREFIX) \
-	CC=$(CC) \
-	CXX=$(CXX) \
-	AR=$(AR) \
-	OPT="$(OPT)" \
+	SP_CC=$(SP_CC) \
+	SP_CXX=$(SP_CXX) \
+	SP_AR=$(SP_AR) \
+	SP_OPT="$(SP_OPT)" \
 	LIB_SRC_DIR=$(LIB_SRC_DIR) \
 	MAKE_ROOT=$(MAKE_ROOT)
 

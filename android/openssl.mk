@@ -27,8 +27,8 @@ include ../common/configure.mk
 
 CONFIGURE := android-$(ANDROID_ARCH) \
 	--prefix=$(SP_INSTALL_PREFIX) \
-	CC=$(CC) \
-	CXX=$(CXX) \
+	CC=$(SP_CC) \
+	CXX=$(SP_CXX) \
 	no-tests \
 	no-shared \
 	no-module \
@@ -38,7 +38,7 @@ CONFIGURE := android-$(ANDROID_ARCH) \
 	no-dso \
 	no-filenames \
 	no-autoload-config \
-	$(OPT)
+	$(SP_OPT)
 
 ifeq ($(ARCH),armeabi-v7a)
 CONFIGURE += no-asm

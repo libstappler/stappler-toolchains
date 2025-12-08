@@ -29,22 +29,34 @@ CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
 	--disable-tests \
 	--disable-samples \
-	--with-data-packaging=static \
-  --bindir=$(SP_INSTALL_PREFIX)/bin \
-  --sbindir=$(SP_INSTALL_PREFIX)/bin
+	--with-data-packaging=static
 
 ifeq ($(ARCH),e2k)
-CONFIGURE += -with-cross-build=/
-else
-ifndef SP_NATIVE
-CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -static -lc++ -lc++abi"
-LIB_REPLACE := sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
-endif
-endif
+
+CONFIGURE += -with-cross-build=$(abspath $(MAKE_ROOT)$(LIBNAME)/native)
+
+CONFIGURE_NATIVE := \
+	CC=gcc \
+	CPP="gcc -E" \
+	CXX=g++ \
+	CFLAGS="" \
+	CXXFLAGS="" \
+	CPPFLAGS="" \
+	LDFLAGS="" \
+	LIBS="" \
+	--prefix=$(MAKE_ROOT)$(LIBNAME)/native/prefix \
+	--enable-shared=no \
+	--enable-static=yes
 
 all:
 	rm -rf $(LIBNAME)
-	@mkdir -p $(LIBNAME)
+	@mkdir -p $(LIBNAME)/native
+
+	cd $(LIBNAME)/native; \
+		$(LIB_SRC_DIR)/$(LIBNAME)/source/configure $(CONFIGURE_NATIVE); \
+		make -j8; \
+		make install
+
 	cd $(LIBNAME); \
 		$(LIB_SRC_DIR)/$(LIBNAME)/source/configure $(CONFIGURE); \
 		make -j8; \
@@ -52,5 +64,29 @@ all:
 
 	$(LIB_REPLACE)
 	rm -rf $(LIBNAME)
+
+
+else # ifeq ($(ARCH),e2k)
+
+
+ifndef SP_NATIVE
+CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -static -lc++ -lc++abi"
+LIB_REPLACE := sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
+endif
+
+all:
+	rm -rf $(LIBNAME)
+	@mkdir -p $(LIBNAME)
+
+	cd $(LIBNAME); \
+		$(LIB_SRC_DIR)/$(LIBNAME)/source/configure $(CONFIGURE); \
+		make -j8; \
+		make install
+
+	$(LIB_REPLACE)
+	rm -rf $(LIBNAME)
+
+
+endif # ifeq ($(ARCH),e2k)
 
 .PHONY: all
