@@ -31,6 +31,10 @@ ifeq ($(ARCH),aarch64)
 OPENSSL_TARGET := linux-aarch64
 endif
 
+ifdef SP_TOOLCHAIN_PREFIX
+export CFLAGS= --sysroot=$(SP_TOOLCHAIN_PREFIX) $(SP_OPT)
+endif
+
 CONFIGURE := $(OPENSSL_TARGET) \
 	--prefix=$(SP_INSTALL_PREFIX) \
 	CC=$(SP_CC) \

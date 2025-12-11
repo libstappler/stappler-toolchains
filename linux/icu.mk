@@ -70,7 +70,7 @@ else # ifeq ($(ARCH),e2k)
 
 
 ifndef SP_NATIVE
-CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -static -lc++ -lc++abi"
+CONFIGURE += LDFLAGS="--sysroot=$(SP_INSTALL_PREFIX) -L$(SP_INSTALL_PREFIX)/lib -lc++ -lc++abi"
 LIB_REPLACE := sed -i -e 's/-lpthread -lm/-lpthread -lm -lc++ -lc++abi/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/icu-uc.pc
 endif
 

@@ -1,4 +1,10 @@
+#include "x86_64-unknown-linux-gnu/include/zstd.h"
 #include <iostream>
+
+#include <zstd.h>
+#include <brotli/encode.h>
+#include <brotli/decode.h>
+
 #include <compare> // Required for comparison category types
 
 class MyClass {
@@ -25,5 +31,9 @@ int main() {
     if (result == std::strong_ordering::less) {
        std::cout << "Test2\n";
     }
+
+    std::cout << "ZSTD " << ZSTD_versionNumber() << " " << &ZSTD_compress2 << " " << &ZSTD_decompress << "\n";
+    std::cout << "Brotli " << &BrotliDecoderDecompress << " " << &BrotliEncoderCompress << "\n";
+
     return 0;
 }

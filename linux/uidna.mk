@@ -33,7 +33,7 @@ CONFIGURE := \
 	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
 	CC=$(SP_CC) \
 	CXX=$(SP_CXX) \
-	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR)
+	CFLAGS=" --sysroot=$(SP_TOOLCHAIN_PREFIX) -I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR)
 
 else
 
@@ -43,7 +43,9 @@ CONFIGURE := \
 	PREFIX=$(abspath $(SP_INSTALL_PREFIX)) \
 	CC=$(SP_CC) \
 	CXX=$(SP_CXX) \
-	CFLAGS="-I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR) UIDNA_LIBCXX=c++
+	CFLAGS=" --sysroot=$(SP_TOOLCHAIN_PREFIX) -I$(SP_INSTALL_PREFIX)/include" CFLAGS_OPTIMIZE="$(SP_OPT)" AR=$(SP_AR) UIDNA_LIBCXX=c++
+
+LIB_REPLACE := sed -i 's/-lc++ -licuuc/-lc++ -lc++abi -lm -licuuc/g' $(SP_INSTALL_PREFIX)/lib/pkgconfig/libidn2.pc
 
 endif
 
@@ -53,4 +55,5 @@ all:
 	@mkdir -p $(LIBNAME)
 	cd $(LIBNAME); \
 		$(MAKE) -C $(LIB_SRC_DIR)/$(LIBNAME) $(CONFIGURE) install-static install-include install-pc
+	$(LIB_REPLACE)
 	@rm -rf $(LIBNAME)

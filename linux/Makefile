@@ -93,14 +93,14 @@ native:
 	$(MAKE) -f $(THIS_FILE) ARCH=native
 
 x86_64:
-	$(MAKE) -f $(THIS_FILE) ARCH=x86_64 SP_TARGET=x86_64-unknown-linux-musl
+	$(MAKE) -f $(THIS_FILE) ARCH=x86_64 SP_TARGET=x86_64-unknown-linux-gnu
 
 e2k:
 	@mkdir -p $(abspath ../e2k-unknown-linux) $(abspath ../e2k-unknown-linux/include) $(abspath ../e2k-unknown-linux/lib) $(abspath ../e2k-unknown-linux/bin)
 	$(MAKE) -f $(THIS_FILE) ARCH=e2k SP_TARGET=e2k-unknown-linux SP_TOOLCHAIN_PREFIX=$(LCC_TOOLCHAIN_PATH)/fs
 
 aarch64:
-	$(MAKE) -f $(THIS_FILE) ARCH=aarch64 SP_TARGET=aarch64-unknown-linux-musl
+	$(MAKE) -f $(THIS_FILE) ARCH=aarch64 SP_TARGET=aarch64-unknown-linux-gnu
 
 .PHONY: all x86_64 e2k aarch64
 
@@ -124,18 +124,18 @@ SP_TOOLCHAIN_PREFIX ?= $(realpath ../$(SP_TARGET))
 SP_INSTALL_PREFIX ?= $(realpath ../$(SP_TARGET))
 
 ifeq ($(ARCH),e2k)
-SP_CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-gcc)
-SP_CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-g++)
-SP_AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-ar)
+SP_CC := $(abspath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-gcc)
+SP_CXX := $(abspath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-g++)
+SP_AR := $(abspath $(SP_TOOLCHAIN_PREFIX)/../bin.toolchain/e2k-linux-ar)
 
 LIBS := $(filter-out $(WASM_LIBS),$(LIBS))
 
 SP_IS_NATIVE := 1
 
 else
-SP_CC := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/cc)
-SP_CXX := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/c++)
-SP_AR := $(realpath $(SP_TOOLCHAIN_PREFIX)/bin/ar)
+SP_CC := $(abspath $(SP_TOOLCHAIN_PREFIX)/bin/cc)
+SP_CXX := $(abspath $(SP_TOOLCHAIN_PREFIX)/bin/c++)
+SP_AR := $(abspath $(SP_TOOLCHAIN_PREFIX)/bin/ar)
 endif
 
 endif # ($(ARCH),native)
@@ -168,7 +168,7 @@ ARCH_INCLUDES  = $(addprefix $(SP_INSTALL_PREFIX)/include/,$(INCLUDES))
 
 ARCH_BINS  = $(addprefix $(SP_INSTALL_PREFIX)/bin/,$(BINS))
 
-all: $(ARCH_LIBS) $(ARCH_INCLUDES) $(ARCH_BINS)
+all: $(ARCH_LIBS) $(ARCH_INCLUDES) $(ARCH_BINS) $(SP_INSTALL_PREFIX)/share/licenses
 
 $(SP_INSTALL_PREFIX)/lib/libbz2.a: $(MAKE_ROOT)bzip2.mk
 	$(MAKE) -f $(MAKE_ROOT)bzip2.mk $(FORWARD_VARS)
@@ -284,6 +284,11 @@ $(SP_INSTALL_PREFIX)/bin/spirv-opt: $(MAKE_ROOT)spirv-tools.mk $(SP_INSTALL_PREF
 
 $(SP_INSTALL_PREFIX)/bin/glslangValidator: $(MAKE_ROOT)glslang.mk $(SP_INSTALL_PREFIX)/bin/spirv-opt $(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h
 	$(MAKE) -f $(MAKE_ROOT)glslang.mk $(FORWARD_VARS)
+
+$(SP_INSTALL_PREFIX)/share/licenses:
+	rm -rf $(SP_INSTALL_PREFIX)/share/licenses
+	cp -rf runtime/include/* $(SP_INSTALL_PREFIX)/include
+	cp -rf ../licenses $(SP_INSTALL_PREFIX)/share/licenses
 
 .PHONY: all
 

@@ -31,7 +31,7 @@ CONFIGURE := \
 	$(CONFIGURE_AUTOCONF) \
 	LDFLAGS="-L$(SP_INSTALL_PREFIX)/lib/$(SP_TARGET)" \
 	LT_SYS_LIBRARY_PATH="-L$(SP_INSTALL_PREFIX)/lib/$(SP_TARGET)" \
-	--host=x86_64-linux-gnu \
+	--host=$(SP_TARGET) \
 	--enable-optimize \
 	--enable-symbol-hiding \
 	--enable-http \

@@ -27,7 +27,7 @@ include ../common/configure.mk
 ifdef SP_NATIVE
 SPIRV_EXTRA_LINKER_FLAGS :=
 else
-SPIRV_EXTRA_LINKER_FLAGS := -static -lc++ -lc++abi
+SPIRV_EXTRA_LINKER_FLAGS := -lc++ -lc++abi
 endif
 
 CONFIGURE := \

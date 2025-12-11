@@ -29,6 +29,7 @@ include ../common/configure.mk
 
 CONFIGURE := \
 	$(CONFIGURE_CMAKE) \
+	-DCMAKE_EXE_LINKER_FLAGS="-lpthread" \
 	-DBUILD_SHARED_LIBS=OFF \
 	-DENABLE_BZIP2=ON \
 	-DENABLE_LZMA=ON \

@@ -321,4 +321,51 @@ xwin: prepare
 	cd xwin; ./xwin --accept-license unpack; ./xwin --accept-license splat
 	mv xwin/.xwin-cache/splat xwin/splat
 
-.PHONY: all clean prepare
+aarch64-linux-android.tar.xz: aarch64-linux-android
+	rm -f $</bin/c_rehash
+	rm -f $</lib/*.la
+	rm -rf $</lib/pkgconfig
+	rm -rf $</lib/cmake
+	rm -rf $</lib/icu
+	tar -cJf $@ $<
+
+armv7a-linux-androideabi.tar.xz: armv7a-linux-androideabi
+	rm -f $</bin/c_rehash
+	rm -f $</lib/*.la
+	rm -rf $</lib/pkgconfig
+	rm -rf $</lib/cmake
+	rm -rf $</lib/icu
+	tar -cJf $@ $<
+
+i686-linux-android.tar.xz: i686-linux-android
+	rm -f $</bin/c_rehash
+	rm -f $</lib/*.la
+	rm -rf $</lib/pkgconfig
+	rm -rf $</lib/cmake
+	rm -rf $</lib/icu
+	tar -cJf $@ $<
+
+x86_64-linux-android.tar.xz: x86_64-linux-android
+	rm -f $</bin/c_rehash
+	rm -f $</lib/*.la
+	rm -rf $</lib/pkgconfig
+	rm -rf $</lib/cmake
+	rm -rf $</lib/icu
+	tar -cJf $@ $<
+
+x86_64-unknown-linux-gnu.tar.xz: x86_64-unknown-linux-gnu
+	rm -f $</bin/c_rehash
+	rm -f $</lib/*.la
+	rm -rf $</lib/pkgconfig
+	rm -rf $</lib/cmake
+	rm -rf $</lib/icu
+	tar -cJf $@ $<
+
+compress: \
+	aarch64-linux-android.tar.xz \
+	armv7a-linux-androideabi.tar.xz \
+	i686-linux-android.tar.xz \
+	x86_64-linux-android.tar.xz \
+	x86_64-unknown-linux-gnu.tar.xz
+
+.PHONY: all clean prepare compress
