@@ -56,7 +56,8 @@ LIBS := \
 	libcurl-mbedtls.a \
 	libzip-mbedtls.a \
 	libiwasm-release.a \
-	libiwasm-debug.a
+	libiwasm-debug.a \
+	libbacktrace.a
 
 WASM_LIBS := \
 	libiwasm-release.a \
@@ -78,7 +79,8 @@ BINS := \
 
 INCLUDES := \
 	spirv/unified1/spirv.h \
-	vulkan/vulkan.h
+	vulkan/vulkan.h \
+	simde/simde-arch.h
 
 ifndef ARCH
 
@@ -228,7 +230,7 @@ $(SP_INSTALL_PREFIX)/lib/libmbedtls.a: $(MAKE_ROOT)mbedtls.mk
 $(SP_INSTALL_PREFIX)/lib/libnghttp3.a: $(MAKE_ROOT)nghttp3.mk
 	$(MAKE) -f $(MAKE_ROOT)nghttp3.mk $(FORWARD_VARS)
 
-$(SP_INSTALL_PREFIX)/lib/libzip-openssl.a: $(MAKE_ROOT)libzip.mk $(SP_INSTALL_PREFIX)/lib/libssl.a
+$(SP_INSTALL_PREFIX)/lib/libzip-openssl.a: $(MAKE_ROOT)libzip.mk $(SP_INSTALL_PREFIX)/lib/libssl.a $(SP_INSTALL_PREFIX)/lib/libgost.a
 	$(MAKE) -f $(MAKE_ROOT)libzip.mk $(FORWARD_VARS) VARIANT=openssl
 
 $(SP_INSTALL_PREFIX)/lib/libzip-mbedtls.a: $(MAKE_ROOT)libzip.mk $(SP_INSTALL_PREFIX)/lib/libmbedtls.a
@@ -245,6 +247,9 @@ $(SP_INSTALL_PREFIX)/lib/libssl.a: $(MAKE_ROOT)openssl.mk
 
 $(SP_INSTALL_PREFIX)/lib/libgost.a: $(MAKE_ROOT)gost.mk $(SP_INSTALL_PREFIX)/lib/libssl.a
 	$(MAKE) -f $(MAKE_ROOT)gost.mk $(FORWARD_VARS)
+
+$(SP_INSTALL_PREFIX)/lib/libbacktrace.a: $(MAKE_ROOT)backtrace.mk $(SP_INSTALL_PREFIX)/lib/libz.a
+	$(MAKE) -f $(MAKE_ROOT)backtrace.mk $(FORWARD_VARS)
 
 $(SP_INSTALL_PREFIX)/lib/libdbus-1.a: $(MAKE_ROOT)dbus.mk
 	$(MAKE) -f $(MAKE_ROOT)dbus.mk $(FORWARD_VARS)
@@ -278,6 +283,10 @@ $(SP_INSTALL_PREFIX)/include/vulkan/vulkan.h: $(MAKE_ROOT)vulkan-headers.mk
 
 $(SP_INSTALL_PREFIX)/include/spirv/unified1/spirv.h: $(MAKE_ROOT)spirv-headers.mk
 	$(MAKE) -f $(MAKE_ROOT)spirv-headers.mk $(FORWARD_VARS)
+
+$(SP_INSTALL_PREFIX)/include/simde/simde-arch.h: $(MAKE_ROOT)simde.mk
+	$(MAKE) -f $(MAKE_ROOT)simde.mk $(FORWARD_VARS)
+	touch $(SP_INSTALL_PREFIX)/include/simde/simde-arch.h
 
 $(SP_INSTALL_PREFIX)/bin/spirv-opt: $(MAKE_ROOT)spirv-tools.mk $(SP_INSTALL_PREFIX)/include/spirv/unified1/spirv.h
 	$(MAKE) -f $(MAKE_ROOT)spirv-tools.mk $(FORWARD_VARS)

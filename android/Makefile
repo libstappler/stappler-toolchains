@@ -33,7 +33,8 @@ NDKPATH = $(NDK)/toolchains/llvm/prebuilt/linux-x86_64/bin
 ANDROID_PLATFORM_LEVEL = 24
 
 INCLUDES := \
-	idn2.h
+	idn2.h \
+	simde/simde-arch.h
 
 LIBS := \
 	libbz2.a \
@@ -54,7 +55,8 @@ LIBS := \
 	libcurl-openssl.a \
 	libzip-openssl.a \
 	libiwasm-release.a \
-	libiwasm-debug.a
+	libiwasm-debug.a \
+	libbacktrace.a
 
 #	libmbedtls.a \
 #	libcurl-mbedtls.a \
@@ -159,8 +161,8 @@ $(SP_INSTALL_PREFIX)/lib/libfreetype.a: $(MAKE_ROOT)freetype.mk $(SP_INSTALL_PRE
 $(SP_INSTALL_PREFIX)/lib/libharfbuzz.a: $(MAKE_ROOT)harfbuzz.mk $(SP_INSTALL_PREFIX)/lib/libfreetype.a
 	$(MAKE) -f $(MAKE_ROOT)harfbuzz.mk $(FORWARD_VARS)
 
-$(SP_INSTALL_PREFIX)/lib/libbacktrace.a: $(MAKE_ROOT)libbacktrace.mk
-	$(MAKE) -f $(MAKE_ROOT)libbacktrace.mk $(FORWARD_VARS)
+$(SP_INSTALL_PREFIX)/lib/libbacktrace.a: $(MAKE_ROOT)backtrace.mk
+	$(MAKE) -f $(MAKE_ROOT)backtrace.mk $(FORWARD_VARS)
 
 $(SP_INSTALL_PREFIX)/lib/libsqlite3.a: $(MAKE_ROOT)sqlite.mk
 	$(MAKE) -f $(MAKE_ROOT)sqlite.mk $(FORWARD_VARS)
@@ -199,6 +201,10 @@ $(SP_INSTALL_PREFIX)/lib/libnghttp3.a: $(MAKE_ROOT)nghttp3.mk
 $(SP_INSTALL_PREFIX)/include/idn2.h: replacements/idn2.h
 	$(MKDIR) $(SP_INSTALL_PREFIX)/include
 	cp -f replacements/idn2.h $@
+
+$(SP_INSTALL_PREFIX)/include/simde/simde-arch.h: $(MAKE_ROOT)simde.mk
+	$(MAKE) -f $(MAKE_ROOT)simde.mk $(FORWARD_VARS)
+	touch $(SP_INSTALL_PREFIX)/include/simde/simde-arch.h
 
 $(SP_INSTALL_PREFIX)/toolchain.mk:
 	@echo 'TOOLCHAIN_SYSROOT := $$(abspath $$(dir $$(lastword $$(MAKEFILE_LIST))))' > $@

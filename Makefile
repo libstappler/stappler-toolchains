@@ -24,6 +24,8 @@ THIS_FILE := $(lastword $(MAKEFILE_LIST))
 LIBS_MAKE_FILE := $(realpath $(lastword $(MAKEFILE_LIST)))
 LIBS_MAKE_ROOT := $(dir $(LIBS_MAKE_FILE))
 
+VULKAN_SDK_VER := 1.4.328.1
+
 SRC_ROOT := $(LIBS_MAKE_ROOT)src
 TMP_DIR := $(LIBS_MAKE_ROOT)tmp
 XWIN_ROOT := $(LIBS_MAKE_ROOT)xwin
@@ -59,10 +61,11 @@ LIBS = \
 	spirv-headers \
 	glslang \
 	spirv-tools \
-	vulkan-loader \
 	icu4c \
 	ffi \
-	expat
+	expat \
+	libbacktrace \
+	simde
 
 # Extra Linux deps
 #	dbus \
@@ -75,6 +78,7 @@ LIBS = \
 #	xcb-util-errors \
 #	xcb-util-cursor \
 #	wayland \
+#	vulkan-loader \
 
 UNAME := $(shell uname -a)
 
@@ -207,27 +211,47 @@ $(SRC_ROOT)/wasm-micro-runtime: | prepare
 
 # https://github.com/KhronosGroup/Vulkan-Headers
 $(SRC_ROOT)/vulkan-headers: | prepare  # revised: 28 oct 2025
-	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
+	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-$(VULKAN_SDK_VER) --depth 1 https://github.com/KhronosGroup/Vulkan-Headers.git vulkan-headers
 
 # https://github.com/KhronosGroup/SPIRV-Headers
 $(SRC_ROOT)/spirv-headers: | prepare  # revised: 28 oct 2025
-	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/SPIRV-Headers.git spirv-headers
+	cd $(SRC_ROOT); git clone  --recurse-submodules --branch vulkan-sdk-$(VULKAN_SDK_VER) --depth 1 https://github.com/KhronosGroup/SPIRV-Headers.git spirv-headers
 
 # https://github.com/KhronosGroup/glslang
 $(SRC_ROOT)/glslang: | prepare # revised: 28 oct 2025
-	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/glslang.git glslang
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-$(VULKAN_SDK_VER) --depth 1 https://github.com/KhronosGroup/glslang.git glslang
 
 # https://github.com/KhronosGroup/SPIRV-Tools
 $(SRC_ROOT)/spirv-tools: | prepare # revised: 28 oct 2025
-	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/SPIRV-Tools.git spirv-tools
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-$(VULKAN_SDK_VER) --depth 1 https://github.com/KhronosGroup/SPIRV-Tools.git spirv-tools
 
 # https://github.com/KhronosGroup/Vulkan-Loader
 $(SRC_ROOT)/vulkan-loader: | prepare # revised: 9 nov 2025
-	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-1.4.328.1 --depth 1 https://github.com/KhronosGroup/Vulkan-Loader.git vulkan-loader
+	cd $(SRC_ROOT);  git clone  --recurse-submodules --branch vulkan-sdk-$(VULKAN_SDK_VER) --depth 1 https://github.com/KhronosGroup/Vulkan-Loader.git vulkan-loader
 
 # https://github.com/unicode-org/icu/releases
 $(SRC_ROOT)/icu4c: | prepare
 	$(call unpack_tar, https://github.com/unicode-org/icu/releases/download/release-78.1/icu4c-78.1-sources.tgz, icu4c) # revised: 6 nov 2025
+
+# https://github.com/libffi/libffi/releases
+$(SRC_ROOT)/ffi: | prepare
+	$(call unpack_tar, https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz, ffi) # revised: 6 nov 2025
+
+# https://github.com/libexpat/libexpat/releases
+$(SRC_ROOT)/expat: | prepare
+	$(call unpack_tar, https://github.com/libexpat/libexpat/releases/download/R_2_7_3/expat-2.7.3.tar.xz, expat) # revised: 6 nov 2025
+
+# https://github.com/ianlancetaylor/libbacktrace.git
+$(SRC_ROOT)/libbacktrace: | prepare
+	@$(MKDIR) $(SRC_ROOT)
+	rm -rf $(SRC_ROOT)/libbacktrace
+	cd $(SRC_ROOT); git clone https://github.com/ianlancetaylor/libbacktrace.git  --depth 1 $(SRC_ROOT)/libbacktrace # use upstream: 15 dec 2025
+
+# https://github.com/simd-everywhere/simde.git
+$(SRC_ROOT)/simde: | prepare
+	@$(MKDIR) $(SRC_ROOT)
+	rm -rf $(SRC_ROOT)/simde
+	cd $(SRC_ROOT); git clone https://github.com/simd-everywhere/simde.git  --depth 1 $(SRC_ROOT)/simde # use upstream: 15 dec 2025
 
 # https://dbus.freedesktop.org/releases/dbus/?C=M;O=D
 $(SRC_ROOT)/dbus: | prepare
@@ -269,14 +293,6 @@ $(SRC_ROOT)/xcb-util-cursor: | prepare
 $(SRC_ROOT)/wayland: | prepare
 	$(call unpack_tar, https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.24.0/downloads/wayland-1.24.0.tar.xz, wayland) # revised: 6 nov 2025
 
-# https://github.com/libffi/libffi/releases
-$(SRC_ROOT)/ffi: | prepare
-	$(call unpack_tar, https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz, ffi) # revised: 6 nov 2025
-
-# https://github.com/libexpat/libexpat/releases
-$(SRC_ROOT)/expat: | prepare
-	$(call unpack_tar, https://github.com/libexpat/libexpat/releases/download/R_2_7_3/expat-2.7.3.tar.xz, expat) # revised: 6 nov 2025
-
 
 #	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0001-Initial-e2k-support.patch
 #	cd $(SRC_ROOT)/wasm-micro-runtime; git apply ../../replacements/wamr/0002-Windows-clang-fixes.patch
@@ -312,14 +328,15 @@ replacements/curl/cacert.pem: $(LIBS_MAKE_FILE) | prepare
 		$(TMP_DIR)/russian_trusted_sub_ca_2024_pem.crt
 
 # https://github.com/Jake-Shadle/xwin/releases
-xwin: prepare
-	@$(MKDIR) $(SRC_ROOT)
-	$(WGET) https://github.com/Jake-Shadle/xwin/releases/download/0.6.5/xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz # revised: 10 feb 2025
-	$(TAR_XF) xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz
-	rm xwin-0.6.5-x86_64-unknown-linux-musl.tar.gz
-	mv xwin-0.6.5-x86_64-unknown-linux-musl xwin
-	cd xwin; ./xwin --accept-license unpack; ./xwin --accept-license splat
-	mv xwin/.xwin-cache/splat xwin/splat
+$(SRC_ROOT)/xwin: | prepare
+	$(call unpack_tar, https://github.com/Jake-Shadle/xwin/releases/download/0.6.7/xwin-0.6.7-x86_64-unknown-linux-musl.tar.gz, xwin)
+	touch $(SRC_ROOT)/xwin
+
+$(SRC_ROOT)/xwin/splat: $(SRC_ROOT)/xwin
+	cd $(SRC_ROOT)/xwin; ./xwin --accept-license splat
+	cd $(SRC_ROOT)/xwin; ln -s .xwin-cache/splat splat
+
+xwin: $(SRC_ROOT)/xwin/splat
 
 aarch64-linux-android.tar.xz: aarch64-linux-android
 	rm -f $</bin/c_rehash
@@ -368,4 +385,4 @@ compress: \
 	x86_64-linux-android.tar.xz \
 	x86_64-unknown-linux-gnu.tar.xz
 
-.PHONY: all clean prepare compress
+.PHONY: all clean prepare compress xwin
